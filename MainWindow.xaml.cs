@@ -1,0 +1,890 @@
+using System.IO;
+using System.Net.Http;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
+using CmlLib.Core;
+using CmlLib.Core.Auth;
+using CmlLib.Core.Auth.Microsoft;
+using CmlLib.Core.Installers;
+using CmlLib.Core.ProcessBuilder;
+
+namespace NovaClient;
+
+public partial class MainWindow : Window
+{
+    private static readonly HttpClient Web = CreateHttpClient();
+    private readonly string _gameDirectory;
+    private readonly string _profileStorePath;
+    private readonly string _cosmeticsDirectory;
+    private readonly string _skinPath;
+    private readonly string _capePath;
+    private readonly string _updateOwner;
+    private readonly string _updateRepository;
+    private readonly List<string> _offlineProfiles = new();
+    private string? _activeOfflineProfile;
+    private readonly MinecraftLauncher _launcher;
+    private readonly JELoginHandler _loginHandler;
+    private readonly DiscordPresence _discordPresence = new();
+    private MSession? _session;
+    private System.Diagnostics.Process? _gameProcess;
+    private IntPtr _gameIconHandle;
+    private CancellationTokenSource? _launchCts;
+    private bool _busy;
+
+    private static HttpClient CreateHttpClient()
+    {
+        var client = new HttpClient();
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("NovaClient/0.2 (Minecraft launcher)");
+        return client;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "LoadImageW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr LoadIconFromFile(IntPtr instance, string fileName, uint imageType, int width, int height, uint flags);
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW", CharSet = CharSet.Unicode)]
+    private static extern IntPtr SendWindowMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    public MainWindow(string updateOwner, string updateRepository)
+    {
+        InitializeComponent();
+        _updateOwner = updateOwner;
+        _updateRepository = updateRepository;
+        var novaDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NovaClient");
+        Directory.CreateDirectory(novaDirectory);
+        _profileStorePath = Path.Combine(novaDirectory, "accounts.json");
+        _cosmeticsDirectory = Path.Combine(novaDirectory, "cosmetics");
+        Directory.CreateDirectory(_cosmeticsDirectory);
+        _skinPath = Path.Combine(_cosmeticsDirectory, "skin.png");
+        _capePath = Path.Combine(_cosmeticsDirectory, "cape.png");
+        _gameDirectory = Path.Combine(novaDirectory, "game");
+        Directory.CreateDirectory(_gameDirectory);
+        LoadCosmetics();
+        UnhideMods();
+        var path = new MinecraftPath(_gameDirectory);
+        _launcher = new MinecraftLauncher(path);
+        _loginHandler = JELoginHandlerBuilder.BuildDefault();
+        LoadOfflineProfiles();
+        LoadVersions();
+    }
+
+    private async void LoadVersions()
+    {
+        try
+        {
+            SetBusy(true, "Minecraft sürümleri kontrol ediliyor…");
+            var versions = await _launcher.GetAllVersionsAsync();
+            var releases = versions.Where(v => v.Type is not null && string.Equals(v.Type, "release", StringComparison.OrdinalIgnoreCase))
+                .Select(v => v.Name).OfType<string>().Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
+            VersionBox.ItemsSource = releases;
+            var firstRelease = releases.FirstOrDefault();
+            if (firstRelease is not null)
+            {
+                VersionBox.SelectedIndex = 0;
+                VersionValue.Text = firstRelease;
+                StatusText.Text = $"Hazır · {releases.Count} resmî sürüm bulundu";
+            }
+            else StatusText.Text = "Sürüm listesi alınamadı. İnternet bağlantını kontrol et.";
+        }
+        catch (Exception ex) { StatusText.Text = "Sürümler yüklenemedi: " + FriendlyError(ex); }
+        finally { SetBusy(false); }
+
+        SetBusy(true, "Nova Client güncellemeleri kontrol ediliyor…");
+        var updating = await UpdateService.CheckAndStartAsync(_updateOwner, _updateRepository, ShowUpdateProgress);
+        if (updating)
+        {
+            StatusText.Text = "Güncelleme uygulanıyor; Nova Client birazdan yeniden açılacak…";
+            Application.Current.Shutdown();
+            return;
+        }
+        SetBusy(false);
+    }
+
+    private void ShowUpdateProgress(string message, int? percent)
+    {
+        if (percent == -1)
+        {
+            UpdateOverlay.Visibility = Visibility.Collapsed;
+            SetBusy(false, message);
+            return;
+        }
+
+        UpdateOverlay.Visibility = Visibility.Visible;
+        UpdateStatusText.Text = message;
+        UpdateProgressBar.IsIndeterminate = percent is null;
+        if (percent is int value)
+        {
+            UpdateProgressBar.Value = Math.Clamp(value, 0, 100);
+            UpdatePercentText.Text = $"%{value} tamamlandı";
+        }
+        else UpdatePercentText.Text = "İndirme hazırlanıyor…";
+    }
+
+    private async void LoginButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        SetBusy(true, "Microsoft hesabı için güvenli giriş açılıyor…");
+        try
+        {
+            _session = await _loginHandler.Authenticate();
+            _activeOfflineProfile = null;
+            SaveOfflineProfiles();
+            SyncOfflineSkinForActiveProfile();
+            SyncOfflineCapeForActiveProfile();
+            AccountName.Text = _session.Username;
+            AccountState.Text = "Microsoft hesabı bağlı";
+            ProfileValue.Text = "Microsoft hesabı";
+            ProfileHint.Text = _session.Username;
+            LoginButton.Content = "MICROSOFT HESAP EKLE";
+            StatusText.Text = $"Hoş geldin, {_session.Username}. Oyuna hazırsın.";
+        }
+        catch (Exception ex) { StatusText.Text = "Giriş tamamlanamadı: " + FriendlyError(ex); }
+        finally { SetBusy(false); }
+    }
+
+    private void ProfilesButton_Click(object sender, RoutedEventArgs e)
+    {
+        ShowOfflineProfileManager();
+    }
+
+    private void OpenModsFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var modsDirectory = Path.Combine(_gameDirectory, "mods");
+            Directory.CreateDirectory(modsDirectory);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = modsDirectory, UseShellExecute = true });
+            StatusText.Text = "Minecraft mods klasörü açıldı. Birden fazla .jar dosyasını buraya kopyalayabilirsin.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            StatusText.Text = "Mods klasörü açılamadı: " + FriendlyError(ex);
+        }
+    }
+
+    private void DemoButton_Click(object sender, RoutedEventArgs e)
+    {
+        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.2";
+        StatusText.Text = $"Deneme başarılı · Nova Client {version} butonu çalışıyor.";
+        ProgressBar.Value = 0;
+    }
+
+    private void AppearanceNavButton_Click(object sender, RoutedEventArgs e)
+    {
+        BreadcrumbText.Text = "NOVA  /  Skin ve pelerin";
+        HomePage.Visibility = Visibility.Collapsed;
+        AppearancePage.Visibility = Visibility.Visible;
+        HomeNavButton.Background = System.Windows.Media.Brushes.Transparent;
+        HomeNavButton.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(154, 166, 165));
+        AppearanceNavButton.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(23, 34, 31));
+        AppearanceNavButton.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(183, 242, 210));
+        StatusText.Text = "Karakter görünüm dosyalarını seçebilirsin.";
+    }
+
+    private void ChooseSkinButton_Click(object sender, RoutedEventArgs e) => ChooseCosmeticFile(isSkin: true);
+
+    private void ChooseCapeButton_Click(object sender, RoutedEventArgs e) => ChooseCosmeticFile(isSkin: false);
+
+    private void RemoveSkinButton_Click(object sender, RoutedEventArgs e) => RemoveCosmetic(isSkin: true);
+
+    private void RemoveCapeButton_Click(object sender, RoutedEventArgs e) => RemoveCosmetic(isSkin: false);
+
+    private void ChooseCosmeticFile(bool isSkin)
+    {
+        var picker = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = isSkin ? "Minecraft skin PNG dosyası seç" : "Minecraft pelerin PNG dosyası seç",
+            Filter = "PNG görselleri (*.png)|*.png",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (picker.ShowDialog(this) != true) return;
+
+        try
+        {
+            var dimensions = ReadPngDimensions(picker.FileName);
+            var valid = isSkin
+                ? dimensions.Width >= 64 && dimensions.Width % 64 == 0 && (dimensions.Height == dimensions.Width || dimensions.Height * 2 == dimensions.Width)
+                : dimensions.Width >= 64 && dimensions.Width % 64 == 0 && dimensions.Width == dimensions.Height * 2;
+            if (!valid)
+            {
+                StatusText.Text = isSkin
+                    ? "Skin PNG ölçüsü 64×64 veya klasik 64×32 olmalı (katları kabul edilir)."
+                    : "Pelerin PNG ölçüsü 64×32 olmalı (katları kabul edilir).";
+                return;
+            }
+
+            var destination = isSkin ? _skinPath : _capePath;
+            if (!Path.GetFullPath(picker.FileName).Equals(Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
+                File.Copy(picker.FileName, destination, overwrite: true);
+            ApplyCosmeticPreview(isSkin, destination);
+            if (isSkin)
+            {
+                SyncOfflineSkinForActiveProfile();
+                StatusText.Text = _session is null
+                    ? "Skin kaydedildi. Profil seçince oyun dosyalarına aktarılacak."
+                    : "Skin oyun dosyalarına aktarıldı. İlk kullanımda Minecraft'ta U → Update Menu → skin'i seç → Remember Skin'i aç.";
+            }
+            else
+            {
+                SyncOfflineCapeForActiveProfile();
+                StatusText.Text = _session is null
+                    ? "Pelerin kaydedildi. Profil seçince oyun dosyalarına aktarılacak."
+                    : "Pelerin oyun dosyalarına aktarıldı. İlk kullanımda Minecraft'ta U → Update Menu → pelerini seç → Remember Cape'i aç.";
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or FormatException)
+        {
+            StatusText.Text = "Görsel yüklenemedi: " + FriendlyError(ex);
+        }
+    }
+
+    private static (int Width, int Height) ReadPngDimensions(string path)
+    {
+        using var stream = File.OpenRead(path);
+        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        if (decoder.Frames.Count == 0) throw new InvalidDataException("PNG dosyasında görsel bulunamadı.");
+        return (decoder.Frames[0].PixelWidth, decoder.Frames[0].PixelHeight);
+    }
+
+    private void LoadCosmetics()
+    {
+        if (File.Exists(_skinPath)) ApplyCosmeticPreview(isSkin: true, _skinPath);
+        if (File.Exists(_capePath)) ApplyCosmeticPreview(isSkin: false, _capePath);
+    }
+
+    private void SyncOfflineSkinForActiveProfile()
+    {
+        var playerName = GetActivePlayerName();
+        if (playerName is null || !File.Exists(_skinPath)) return;
+        var skinDirectory = Path.Combine(_gameDirectory, "cachedImages", "skins");
+        Directory.CreateDirectory(skinDirectory);
+        File.Copy(_skinPath, Path.Combine(skinDirectory, playerName + ".png"), overwrite: true);
+    }
+
+    private void SyncOfflineCapeForActiveProfile()
+    {
+        var playerName = GetActivePlayerName();
+        if (playerName is null || !File.Exists(_capePath)) return;
+        var capeDirectory = Path.Combine(_gameDirectory, "cachedImages", "capes");
+        Directory.CreateDirectory(capeDirectory);
+        File.Copy(_capePath, Path.Combine(capeDirectory, playerName + ".png"), overwrite: true);
+    }
+
+    private string? GetActivePlayerName()
+    {
+        var playerName = _session?.Username ?? _activeOfflineProfile;
+        return playerName is not null && IsValidProfileName(playerName) ? playerName : null;
+    }
+
+    private void ApplyCosmeticPreview(bool isSkin, string path)
+    {
+        var image = new BitmapImage();
+        using (var stream = File.OpenRead(path))
+        {
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.StreamSource = stream;
+            image.EndInit();
+        }
+        image.Freeze();
+
+        if (isSkin)
+        {
+            SkinPreview.Source = image;
+            SkinPreview.Visibility = Visibility.Visible;
+            SkinPlaceholder.Visibility = Visibility.Collapsed;
+            SkinFileText.Text = Path.GetFileName(path);
+            RemoveSkinButton.IsEnabled = true;
+        }
+        else
+        {
+            CapePreview.Source = image;
+            CapePreview.Visibility = Visibility.Visible;
+            CapePlaceholder.Visibility = Visibility.Collapsed;
+            CapeFileText.Text = Path.GetFileName(path);
+            RemoveCapeButton.IsEnabled = true;
+        }
+    }
+
+    private void RemoveCosmetic(bool isSkin)
+    {
+        var path = isSkin ? _skinPath : _capePath;
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+            if (isSkin)
+            {
+                DeleteActiveCachedCosmetic("skins");
+                SkinPreview.Source = null;
+                SkinPreview.Visibility = Visibility.Collapsed;
+                SkinPlaceholder.Visibility = Visibility.Visible;
+                SkinFileText.Text = "Skin dosyası seçilmedi";
+                RemoveSkinButton.IsEnabled = false;
+            }
+            else
+            {
+                DeleteActiveCachedCosmetic("capes");
+                CapePreview.Source = null;
+                CapePreview.Visibility = Visibility.Collapsed;
+                CapePlaceholder.Visibility = Visibility.Visible;
+                CapeFileText.Text = "Pelerin dosyası seçilmedi";
+                RemoveCapeButton.IsEnabled = false;
+            }
+            StatusText.Text = isSkin ? "Skin dosyası kaldırıldı." : "Pelerin dosyası kaldırıldı.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = "Dosya kaldırılamadı: " + FriendlyError(ex);
+        }
+    }
+
+    private void DeleteActiveCachedCosmetic(string category)
+    {
+        var playerName = GetActivePlayerName();
+        if (playerName is null) return;
+        var cachedFile = Path.Combine(_gameDirectory, "cachedImages", category, playerName + ".png");
+        if (File.Exists(cachedFile)) File.Delete(cachedFile);
+        if (category == "skins")
+        {
+            var legacyFile = Path.Combine(_gameDirectory, "config", "offlineskins", playerName + ".png");
+            if (File.Exists(legacyFile)) File.Delete(legacyFile);
+        }
+    }
+
+    private void UnhideMods()
+    {
+        var modsDirectory = Path.Combine(_gameDirectory, "mods");
+        try
+        {
+            if (!Directory.Exists(modsDirectory)) return;
+            foreach (var file in Directory.EnumerateFiles(modsDirectory, "*.jar"))
+                File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.Hidden);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    private void LoadOfflineProfiles()
+    {
+        try
+        {
+            if (!File.Exists(_profileStorePath)) return;
+            using var document = JsonDocument.Parse(File.ReadAllText(_profileStorePath));
+            if (document.RootElement.TryGetProperty("profiles", out var profiles) && profiles.ValueKind == JsonValueKind.Array)
+                foreach (var item in profiles.EnumerateArray())
+                    if (item.GetString() is string name && IsValidProfileName(name) && !_offlineProfiles.Contains(name, StringComparer.OrdinalIgnoreCase)) _offlineProfiles.Add(name);
+            if (document.RootElement.TryGetProperty("activeProfile", out var active) && active.GetString() is string activeName && _offlineProfiles.Contains(activeName, StringComparer.OrdinalIgnoreCase))
+                UseOfflineProfile(activeName, updateStatus: false);
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { StatusText.Text = "Yerel profiller yüklenemedi."; }
+    }
+
+    private void SaveOfflineProfiles()
+    {
+        try
+        {
+            File.WriteAllText(_profileStorePath, JsonSerializer.Serialize(new { profiles = _offlineProfiles, activeProfile = _activeOfflineProfile }, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { StatusText.Text = "Profil kaydedilemedi: " + FriendlyError(ex); }
+    }
+
+    private static bool IsValidProfileName(string name) => Regex.IsMatch(name, "^[A-Za-z0-9_]{3,16}$");
+
+    private void UseOfflineProfile(string name, bool updateStatus = true)
+    {
+        _activeOfflineProfile = name;
+        _session = MSession.CreateOfflineSession(name);
+        SyncOfflineSkinForActiveProfile();
+        SyncOfflineCapeForActiveProfile();
+        AccountName.Text = name;
+        AccountState.Text = "Yerel profil · çevrimdışı";
+        ProfileValue.Text = name;
+        ProfileHint.Text = "Yerel profil";
+        LoginButton.Content = "MICROSOFT HESAP EKLE";
+        SaveOfflineProfiles();
+        if (updateStatus) StatusText.Text = $"{name} profili seçildi · çevrimdışı oynama hazır.";
+    }
+
+    private void ShowOfflineProfileManager()
+    {
+        var dialog = new Window
+        {
+            Owner = this, Title = "Nova Client · Yerel profiller", Width = 450, Height = 470,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize,
+            Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(8, 12, 15)),
+            Foreground = System.Windows.Media.Brushes.White
+        };
+        var root = new StackPanel { Margin = new Thickness(24) };
+        root.Children.Add(new TextBlock { Text = "YEREL OYUNCU PROFİLLERİ", Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(183, 242, 210)), FontSize = 11, FontWeight = FontWeights.Bold });
+        root.Children.Add(new TextBlock { Text = "Birden fazla çevrimdışı profil ekleyip istediğini seçebilirsin. Bunlar Microsoft hesabı değildir; çevrimdışı oyun ve çevrimdışı moda izin veren sunucular içindir.", TextWrapping = TextWrapping.Wrap, Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(150, 164, 160)), Margin = new Thickness(0, 10, 0, 16), LineHeight = 19 });
+        var profileRows = new StackPanel();
+        var profileList = new ScrollViewer { Height = 205, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(5, 7, 8)), BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(52, 71, 61)), BorderThickness = new Thickness(1), Padding = new Thickness(6), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = profileRows };
+        void RenderProfiles()
+        {
+            profileRows.Children.Clear();
+            if (_offlineProfiles.Count == 0)
+            {
+                profileRows.Children.Add(new TextBlock { Text = "Henüz profil eklenmedi.", Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(140, 153, 150)), Margin = new Thickness(7, 10, 7, 10) });
+                return;
+            }
+            foreach (var profile in _offlineProfiles.ToArray())
+            {
+                var selected = string.Equals(profile, _activeOfflineProfile, StringComparison.OrdinalIgnoreCase);
+                var row = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var name = new TextBlock { Text = profile, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0), Foreground = System.Windows.Media.Brushes.White };
+                var select = new Button { Content = selected ? "SEÇİLDİ" : "SEÇ", Padding = new Thickness(13, 6, 13, 6), Margin = new Thickness(5), IsEnabled = !selected, FontSize = 9 };
+                Grid.SetColumn(select, 1);
+                row.Children.Add(name);
+                row.Children.Add(select);
+                var surface = new Border { Background = new System.Windows.Media.SolidColorBrush(selected ? System.Windows.Media.Color.FromRgb(25, 47, 37) : System.Windows.Media.Color.FromRgb(17, 23, 26)), BorderBrush = new System.Windows.Media.SolidColorBrush(selected ? System.Windows.Media.Color.FromRgb(110, 174, 137) : System.Windows.Media.Color.FromRgb(38, 48, 57)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Child = row };
+                select.Click += (_, _) =>
+                {
+                    UseOfflineProfile(profile);
+                    dialog.DialogResult = true;
+                };
+                profileRows.Children.Add(surface);
+            }
+        }
+        RenderProfiles();
+        root.Children.Add(profileList);
+        root.Children.Add(new TextBlock { Text = "YENİ PROFİL ADI  ·  3–16 HARF, RAKAM VEYA _", Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(140, 153, 150)), FontSize = 9, Margin = new Thickness(0, 17, 0, 6) });
+        var input = new TextBox { Padding = new Thickness(10, 8, 10, 8), MaxLength = 16, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(5, 7, 8)), Foreground = System.Windows.Media.Brushes.White, BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(52, 71, 61)) };
+        root.Children.Add(input);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+        var add = new Button { Content = "PROFİL EKLE", Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(12, 8, 12, 8) };
+        var close = new Button { Content = "KAPAT", Padding = new Thickness(12, 8, 12, 8) };
+        void AddProfile()
+        {
+            var name = input.Text.Trim();
+            if (!IsValidProfileName(name)) { MessageBox.Show(dialog, "Profil adı 3–16 karakter olmalı; yalnızca A–Z, 0–9 ve _ kullanılabilir.", "Geçersiz profil adı", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+            if (_offlineProfiles.Contains(name, StringComparer.OrdinalIgnoreCase)) { MessageBox.Show(dialog, "Bu profil zaten listede.", "Nova Client", MessageBoxButton.OK, MessageBoxImage.Information); RenderProfiles(); return; }
+            _offlineProfiles.Add(name);
+            RenderProfiles();
+            input.Clear();
+            SaveOfflineProfiles();
+        }
+        add.Click += (_, _) => AddProfile();
+        input.KeyDown += (_, args) =>
+        {
+            if (args.Key != System.Windows.Input.Key.Enter) return;
+            args.Handled = true;
+            AddProfile();
+        };
+        close.Click += (_, _) => dialog.DialogResult = false;
+        buttons.Children.Add(add); buttons.Children.Add(close); root.Children.Add(buttons);
+        dialog.Content = root;
+        dialog.ShowDialog();
+    }
+
+    private async void LaunchButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        if (_gameProcess is not null)
+        {
+            try
+            {
+                if (!_gameProcess.HasExited) { await CloseGameAsync(); return; }
+            }
+            catch (InvalidOperationException) { }
+            _gameProcess = null;
+        }
+        var version = VersionBox.SelectedItem as string;
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            StatusText.Text = "Önce internet bağlantısıyla sürüm listesinin yüklenmesini bekle.";
+            return;
+        }
+
+        if (_session is null)
+        {
+            MessageBox.Show(this, "Henüz seçili bir hesap veya profil yok. Devam etmek için profil ekle ya da kayıtlı bir profil seç.", "Nova Client · Profil gerekli", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowOfflineProfileManager();
+            if (_session is null) return;
+        }
+
+        _launchCts = new CancellationTokenSource();
+        SetBusy(true, $"Minecraft {version} hazırlanıyor… İlk kurulumda dosyalar indirilecek.");
+        ProgressBar.Value = 0;
+        try
+        {
+            CleanupOrphanedManagedMods(version);
+            var installedFabricProfile = FindInstalledFabricProfile(version);
+            if (installedFabricProfile is null && IsNovaScreenVersion(version))
+            {
+                StatusText.Text = $"Nova ekranı ilk kez hazırlanıyor · Minecraft {version} için modlar indiriliyor…";
+                await InstallNovaModsCoreAsync(version);
+                installedFabricProfile = FindInstalledFabricProfile(version);
+            }
+            var launchVersion = installedFabricProfile ?? version;
+            SyncOfflineSkinForActiveProfile();
+            SyncOfflineCapeForActiveProfile();
+            var options = new MLaunchOption { Session = _session, MaximumRamMb = (int)RamSlider.Value * 1024 };
+            var fileProgress = new Progress<InstallerProgressChangedEventArgs>(args =>
+            {
+                StatusText.Text = $"{args.Name} · {args.ProgressedTasks}/{args.TotalTasks}";
+                ProgressBar.IsIndeterminate = false;
+                if (args.TotalTasks > 0) ProgressBar.Value = args.ProgressedTasks * 100d / args.TotalTasks;
+            });
+            var byteProgress = new Progress<ByteProgress>(args =>
+            {
+                ProgressBar.IsIndeterminate = false;
+                if (args.TotalBytes > 0) ProgressBar.Value = args.ToRatio() * 100d;
+            });
+            var process = await _launcher.InstallAndBuildProcessAsync(launchVersion, options, fileProgress, byteProgress, _launchCts.Token);
+            process.EnableRaisingEvents = true;
+            process.Exited += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!ReferenceEquals(_gameProcess, process)) return;
+                _gameProcess = null;
+                _ = _discordPresence.ClearAsync();
+                if (!_busy)
+                {
+                    LaunchButton.Content = "▶   OYUNU BAŞLAT";
+                    StatusText.Text = "Minecraft kapandı.";
+                }
+            }));
+            process.Start();
+            _gameProcess = process;
+            _ = MaintainDiscordPresenceAsync(process, version, _session.Username ?? "Oyuncu");
+            _ = ApplyNovaIconToGameAsync(process);
+            StatusText.Text = $"Minecraft {version} başlatıldı{(installedFabricProfile is not null ? " · sohbet kafaları ve tuş göstergesi açık" : "")}. Keyifli oyunlar!";
+            ProgressBar.Value = 100;
+        }
+        catch (OperationCanceledException) { StatusText.Text = "İndirme/başlatma iptal edildi."; }
+        catch (Exception ex) { StatusText.Text = "Oyun başlatılamadı: " + FriendlyError(ex); }
+        finally
+        {
+            _launchCts?.Dispose();
+            _launchCts = null;
+            SetBusy(false);
+        }
+    }
+
+    private async Task MaintainDiscordPresenceAsync(System.Diagnostics.Process gameProcess, string version, string playerName)
+    {
+        try
+        {
+            while (!gameProcess.HasExited)
+            {
+                await _discordPresence.SetMinecraftAsync(Environment.ProcessId, version, playerName);
+                await Task.Delay(TimeSpan.FromSeconds(6));
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { }
+        finally { await _discordPresence.ClearAsync(); }
+    }
+
+    private async Task CloseGameAsync()
+    {
+        var process = _gameProcess;
+        if (process is null) return;
+        SetBusy(true, "Minecraft kapatılıyor…");
+        LaunchButton.Content = "OYUN KAPATILIYOR…";
+        try
+        {
+            if (!process.HasExited)
+            {
+                if (!process.CloseMainWindow())
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync();
+                }
+                else
+                {
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                    try { await process.WaitForExitAsync(timeout.Token); }
+                    catch (OperationCanceledException)
+                    {
+                        if (!process.HasExited) process.Kill(entireProcessTree: true);
+                        await process.WaitForExitAsync();
+                    }
+                }
+            }
+            _gameProcess = null;
+            await _discordPresence.ClearAsync();
+            StatusText.Text = "Minecraft kapatıldı.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.NotSupportedException)
+        {
+            StatusText.Text = "Minecraft kapatılamadı: " + FriendlyError(ex);
+        }
+        finally { SetBusy(false); }
+    }
+
+    private async Task ApplyNovaIconToGameAsync(System.Diagnostics.Process process)
+    {
+        try
+        {
+            var iconPath = Path.Combine(Path.GetDirectoryName(_gameDirectory)!, "nova.ico");
+            if (!File.Exists(iconPath))
+            {
+                using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("NovaClient.Assets.nova.ico");
+                if (resource is null) return;
+                await using var output = File.Create(iconPath);
+                await resource.CopyToAsync(output);
+            }
+            _gameIconHandle = LoadIconFromFile(IntPtr.Zero, iconPath, 1, 0, 0, 0x10 | 0x40);
+            if (_gameIconHandle == IntPtr.Zero) return;
+
+            for (var attempt = 0; attempt < 40; attempt++)
+            {
+                if (process.HasExited) return;
+                var window = process.MainWindowHandle;
+                if (window != IntPtr.Zero)
+                {
+                    SendWindowMessage(window, 0x80, new IntPtr(1), _gameIconHandle);
+                    SendWindowMessage(window, 0x80, IntPtr.Zero, _gameIconHandle);
+                    return;
+                }
+                await Task.Delay(500);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+    }
+
+    private void MinimizeWindowButton_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void MaximizeWindowButton_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void MainWindow_StateChanged(object? sender, EventArgs e) => MaximizeWindowButton.Content = WindowState == WindowState.Maximized ? "❐" : "□";
+
+    private void CloseWindowButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void CancelButton_Click(object sender, RoutedEventArgs e)
+    {
+        _launchCts?.Cancel();
+        StatusText.Text = "İşlem iptal ediliyor…";
+    }
+
+    private void HomeNavButton_Click(object sender, RoutedEventArgs e)
+    {
+        BreadcrumbText.Text = "NOVA  /  Ana sayfa";
+        HomePage.Visibility = Visibility.Visible;
+        AppearancePage.Visibility = Visibility.Collapsed;
+        HomeNavButton.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(23, 34, 31));
+        HomeNavButton.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(183, 242, 210));
+        AppearanceNavButton.Background = System.Windows.Media.Brushes.Transparent;
+        AppearanceNavButton.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(154, 166, 165));
+        StatusText.Text = VersionBox.SelectedItem is string version ? $"Ana sayfa · {version} seçili" : "Ana sayfa · Sürüm seçebilirsin";
+    }
+
+    private void VersionsNavButton_Click(object sender, RoutedEventArgs e)
+    {
+        HomePage.Visibility = Visibility.Visible;
+        AppearancePage.Visibility = Visibility.Collapsed;
+        BreadcrumbText.Text = "NOVA  /  Sürümler";
+        HomeNavButton.Background = System.Windows.Media.Brushes.Transparent;
+        HomeNavButton.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(154, 166, 165));
+        AppearanceNavButton.Background = System.Windows.Media.Brushes.Transparent;
+        AppearanceNavButton.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(154, 166, 165));
+        VersionBox.IsDropDownOpen = true;
+        VersionBox.Focus();
+    }
+
+    private static bool IsNovaScreenVersion(string version) =>
+        version.StartsWith("1.21.", StringComparison.OrdinalIgnoreCase) ||
+        version is "1.21" or "26.1" or "26.1.1" or "26.1.2" or "26.2" or "26.3";
+
+    private async Task InstallNovaModsCoreAsync(string minecraftVersion)
+    {
+        var loadersJson = await Web.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(minecraftVersion)}");
+        using var loadersDoc = JsonDocument.Parse(loadersJson);
+        var stableLoader = loadersDoc.RootElement.EnumerateArray()
+            .FirstOrDefault(item => item.TryGetProperty("loader", out var loader) && loader.TryGetProperty("stable", out var stable) && stable.GetBoolean());
+        if (stableLoader.ValueKind == JsonValueKind.Undefined)
+            throw new InvalidOperationException($"Fabric, Minecraft {minecraftVersion} için uyumlu bir sürüm vermedi.");
+        var loaderVersion = stableLoader.GetProperty("loader").GetProperty("version").GetString();
+        var profileJson = await Web.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(minecraftVersion)}/{Uri.EscapeDataString(loaderVersion!)}/profile/json");
+        using var profileDoc = JsonDocument.Parse(profileJson);
+        var profileId = profileDoc.RootElement.GetProperty("id").GetString()!;
+
+        var downloads = new List<(string Name, byte[] Bytes)>();
+        // YACL is also required by some third-party Fabric mods (for example Health Indicators).
+        // Keep it in Nova's managed set so cleanup never removes a manually supplied copy without
+        // replacing it with the matching version for the selected Minecraft version.
+        var modSlugs = new List<string> { "fabric-api", "keycps", "collective", "simple-menu", "chat-heads", "yacl" };
+        if (IsOfflineSkinsSupportedVersion(minecraftVersion))
+            modSlugs.AddRange(new[] { "offlineskins-reloaded", "placeholder-api", "modmenu" });
+        foreach (var slug in modSlugs)
+        {
+            downloads.Add(await DownloadModrinthFileAsync(slug, minecraftVersion));
+            StatusText.Text = $"Nova kurulumu · {slug} indiriliyor · {downloads.Count}/{modSlugs.Count}";
+        }
+
+        var modDir = Path.Combine(_gameDirectory, "mods");
+        Directory.CreateDirectory(modDir);
+        var currentModNames = downloads.Select(file => file.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var managedPrefixes = new[] { "fabric-api-", "keycps-", "collective-", "simplemenu-", "simple-menu-", "chat_heads-", "chat-heads-", "offlineskins-", "offline-skins-", "offlineskins-reloaded-", "yet_another_config_lib_v3-", "yacl-", "placeholder-api-", "modmenu-" };
+        foreach (var oldMod in Directory.EnumerateFiles(modDir, "*.jar"))
+        {
+            var oldName = Path.GetFileName(oldMod);
+            if (!currentModNames.Contains(oldName) && managedPrefixes.Any(prefix => oldName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                File.Delete(oldMod);
+        }
+        foreach (var oldMenuMod in Directory.EnumerateFiles(modDir, "*.jar")
+                     .Where(file => Path.GetFileName(file).StartsWith("juxtui", StringComparison.OrdinalIgnoreCase)))
+            File.Delete(oldMenuMod);
+        foreach (var file in downloads)
+        {
+            var modPath = Path.Combine(modDir, file.Name);
+            if (File.Exists(modPath))
+                File.SetAttributes(modPath, File.GetAttributes(modPath) & ~FileAttributes.Hidden);
+            await File.WriteAllBytesAsync(modPath, file.Bytes);
+            File.SetAttributes(modPath, File.GetAttributes(modPath) & ~FileAttributes.Hidden);
+        }
+
+        var profileFolder = Path.Combine(_gameDirectory, "versions", profileId);
+        Directory.CreateDirectory(profileFolder);
+        await File.WriteAllTextAsync(Path.Combine(profileFolder, profileId + ".json"), profileJson, Encoding.UTF8);
+        var modState = new { minecraftVersion, profileId, files = downloads.Select(file => file.Name).ToArray() };
+        await File.WriteAllTextAsync(Path.Combine(_gameDirectory, "nova-mods.json"), JsonSerializer.Serialize(modState, new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
+
+        await _launcher.InstallAsync(minecraftVersion);
+        await _launcher.InstallAsync(profileId);
+        StatusText.Text = $"Nova modları hazır · Fabric {loaderVersion} · {minecraftVersion}{(IsOfflineSkinsSupportedVersion(minecraftVersion) ? " · çevrimdışı skin desteği açık" : "")}.";
+    }
+
+    private string? FindInstalledFabricProfile(string minecraftVersion)
+    {
+        var statePath = Path.Combine(_gameDirectory, "nova-mods.json");
+        try
+        {
+            if (!File.Exists(statePath)) return null;
+            using var state = JsonDocument.Parse(File.ReadAllText(statePath));
+            var root = state.RootElement;
+            if (!string.Equals(root.GetProperty("minecraftVersion").GetString(), minecraftVersion, StringComparison.OrdinalIgnoreCase)) return null;
+            var mods = Path.Combine(_gameDirectory, "mods");
+            var files = root.GetProperty("files").EnumerateArray().Select(file => file.GetString()!).ToArray();
+            foreach (var file in files)
+                if (!File.Exists(Path.Combine(mods, file))) return null;
+            if (IsNovaScreenVersion(minecraftVersion) &&
+                !files.Any(IsYaclModFile)) return null;
+            if (IsOfflineSkinsSupportedVersion(minecraftVersion) &&
+                !files.Any(file => file.StartsWith("offlineskins-reloaded-", StringComparison.OrdinalIgnoreCase))) return null;
+            var profileId = root.GetProperty("profileId").GetString();
+            return profileId is not null && File.Exists(Path.Combine(_gameDirectory, "versions", profileId, profileId + ".json")) ? profileId : null;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or KeyNotFoundException) { return null; }
+
+    }
+
+    private void CleanupOrphanedManagedMods(string minecraftVersion)
+    {
+        var statePath = Path.Combine(_gameDirectory, "nova-mods.json");
+        var modsDirectory = Path.Combine(_gameDirectory, "mods");
+        try
+        {
+            if (!File.Exists(statePath) || !Directory.Exists(modsDirectory)) return;
+            using var state = JsonDocument.Parse(File.ReadAllText(statePath));
+            var root = state.RootElement;
+            if (!string.Equals(root.GetProperty("minecraftVersion").GetString(), minecraftVersion, StringComparison.OrdinalIgnoreCase) ||
+                !root.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Array) return;
+            var installedNames = files.EnumerateArray().Select(file => file.GetString()).Where(name => name is not null)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var managedPrefixes = new[] { "fabric-api-", "keycps-", "collective-", "simplemenu-", "simple-menu-", "chat_heads-", "chat-heads-", "offlineskins-", "offline-skins-", "offlineskins-reloaded-", "yet_another_config_lib_v3-", "yacl-", "placeholder-api-", "modmenu-" };
+            foreach (var path in Directory.EnumerateFiles(modsDirectory, "*.jar"))
+            {
+                var name = Path.GetFileName(path);
+                if (!installedNames.Contains(name) && managedPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                    File.Delete(path);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException) { }
+    }
+
+    private static bool IsOfflineSkinsSupportedVersion(string version) =>
+        version is "26.2" or "26.3" ||
+        version.StartsWith("26.1", StringComparison.OrdinalIgnoreCase) ||
+        (version.StartsWith("1.21.", StringComparison.OrdinalIgnoreCase) &&
+         int.TryParse(version.AsSpan("1.21.".Length), out var minor) && minor is >= 6 and <= 11);
+
+    private static bool IsYaclModFile(string fileName) =>
+        fileName.StartsWith("yet_another_config_lib_v3-", StringComparison.OrdinalIgnoreCase) ||
+        fileName.StartsWith("yacl-", StringComparison.OrdinalIgnoreCase);
+
+    private static async Task<(string Name, byte[] Bytes)> DownloadModrinthFileAsync(string project, string minecraftVersion)
+    {
+        var versions = Uri.EscapeDataString(JsonSerializer.Serialize(new[] { minecraftVersion }));
+        var loaders = Uri.EscapeDataString(JsonSerializer.Serialize(new[] { "fabric" }));
+        using var response = await Web.GetAsync($"https://api.modrinth.com/v2/project/{project}/version?game_versions={versions}&loaders={loaders}");
+        response.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var release = doc.RootElement.EnumerateArray().FirstOrDefault(v => v.GetProperty("version_type").GetString() == "release");
+        if (release.ValueKind == JsonValueKind.Undefined)
+            throw new InvalidOperationException($"{project} modunun {minecraftVersion} Fabric sürümü bulunamadı. Sürüm seçicisinden 1.21.x veya desteklenen bir 26.x sürümü seç.");
+        var file = release.GetProperty("files").EnumerateArray().FirstOrDefault(f => f.TryGetProperty("primary", out var primary) && primary.GetBoolean());
+        if (file.ValueKind == JsonValueKind.Undefined) file = release.GetProperty("files")[0];
+        var name = file.GetProperty("filename").GetString()!;
+        var bytes = await Web.GetByteArrayAsync(file.GetProperty("url").GetString()!);
+        if (file.TryGetProperty("hashes", out var hashes) && hashes.TryGetProperty("sha512", out var expected))
+        {
+            var actual = Convert.ToHexString(SHA512.HashData(bytes)).ToLowerInvariant();
+            if (!string.Equals(actual, expected.GetString(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"{name} dosyasının doğrulaması başarısız oldu.");
+        }
+        return (name, bytes);
+    }
+
+    private string? PromptForName()
+    {
+        var dialog = new Window { Owner = this, Title = "Çevrimdışı profil", Width = 360, Height = 190, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, Background = System.Windows.Media.Brushes.Black };
+        var stack = new StackPanel { Margin = new Thickness(20) };
+        stack.Children.Add(new TextBlock { Text = "Oyuncu adını yaz", Foreground = System.Windows.Media.Brushes.White, FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 12) });
+        var input = new TextBox { Text = "NovaPlayer", Padding = new Thickness(9), MaxLength = 16 };
+        stack.Children.Add(input);
+        var ok = new Button { Content = "DEVAM ET", Margin = new Thickness(0, 14, 0, 0), HorizontalAlignment = HorizontalAlignment.Right, Padding = new Thickness(16, 8, 16, 8) };
+        ok.Click += (_, _) => dialog.DialogResult = true;
+        stack.Children.Add(ok);
+        dialog.Content = stack;
+        return dialog.ShowDialog() == true ? input.Text : null;
+    }
+
+    private void RamSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (RamValue is not null) RamValue.Text = $"{(int)e.NewValue} GB";
+    }
+
+    private void VersionBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (VersionValue is null || VersionBox.SelectedItem is not string selectedVersion) return;
+        VersionValue.Text = selectedVersion;
+        if (!_busy)
+        {
+            var modded = FindInstalledFabricProfile(selectedVersion) is not null;
+            StatusText.Text = modded ? $"Hazır · {selectedVersion} · Sohbet kafaları ve tuş göstergesi etkin" : $"Hazır · Seçili sürüm {selectedVersion}";
+        }
+    }
+
+    private void SetBusy(bool busy, string? status = null)
+    {
+        _busy = busy;
+        if (LaunchButton is null) return;
+        LaunchButton.IsEnabled = !busy;
+        LoginButton.IsEnabled = !busy;
+        ProfilesButton.IsEnabled = !busy;
+        OpenModsFolderButton.IsEnabled = !busy;
+        VersionBox.IsEnabled = !busy;
+        CancelButton.Visibility = busy && _launchCts is not null ? Visibility.Visible : Visibility.Collapsed;
+        ProgressBar.IsIndeterminate = busy && _launchCts is null;
+        if (status is not null) StatusText.Text = status;
+        if (busy) LaunchButton.Content = _gameProcess is not null ? "OYUN KAPATILIYOR…" : "HAZIRLANIYOR…";
+        else LaunchButton.Content = _gameProcess is { HasExited: false } ? "■   OYUNU KAPAT" : "▶   OYUNU BAŞLAT";
+    }
+
+    private static string FriendlyError(Exception ex)
+    {
+        var message = ex.GetBaseException().Message;
+        return message.Length > 170 ? message[..170] + "…" : message;
+    }
+}
+
+
+
