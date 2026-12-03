@@ -1,10 +1,12 @@
 using System.IO;
+using System.Buffers.Binary;
 using System.Net.Http;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -170,7 +172,7 @@ public partial class MainWindow : Window
 
     private void DemoButton_Click(object sender, RoutedEventArgs e)
     {
-        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.2";
+        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.4";
         StatusText.Text = $"Deneme başarılı · Nova Client {version} butonu çalışıyor.";
         ProgressBar.Value = 0;
     }
@@ -227,16 +229,12 @@ public partial class MainWindow : Window
             if (isSkin)
             {
                 SyncOfflineSkinForActiveProfile();
-                StatusText.Text = _session is null
-                    ? "Skin kaydedildi. Profil seçince oyun dosyalarına aktarılacak."
-                    : "Skin oyun dosyalarına aktarıldı. İlk kullanımda Minecraft'ta U → Update Menu → skin'i seç → Remember Skin'i aç.";
+                StatusText.Text = GetCosmeticStatus(isSkin: true);
             }
             else
             {
                 SyncOfflineCapeForActiveProfile();
-                StatusText.Text = _session is null
-                    ? "Pelerin kaydedildi. Profil seçince oyun dosyalarına aktarılacak."
-                    : "Pelerin oyun dosyalarına aktarıldı. İlk kullanımda Minecraft'ta U → Update Menu → pelerini seç → Remember Cape'i aç.";
+                StatusText.Text = GetCosmeticStatus(isSkin: false);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or FormatException)
@@ -248,9 +246,17 @@ public partial class MainWindow : Window
     private static (int Width, int Height) ReadPngDimensions(string path)
     {
         using var stream = File.OpenRead(path);
-        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-        if (decoder.Frames.Count == 0) throw new InvalidDataException("PNG dosyasında görsel bulunamadı.");
-        return (decoder.Frames[0].PixelWidth, decoder.Frames[0].PixelHeight);
+        if (stream.Length > 8 * 1024 * 1024) throw new InvalidDataException("PNG dosyası 8 MB sınırını aşamaz.");
+        Span<byte> header = stackalloc byte[24];
+        stream.ReadExactly(header);
+        ReadOnlySpan<byte> signature = [137, 80, 78, 71, 13, 10, 26, 10];
+        if (!header[..8].SequenceEqual(signature) || !header.Slice(12, 4).SequenceEqual("IHDR"u8))
+            throw new InvalidDataException("Seçilen dosya geçerli bir PNG değil.");
+        var width = BinaryPrimitives.ReadInt32BigEndian(header.Slice(16, 4));
+        var height = BinaryPrimitives.ReadInt32BigEndian(header.Slice(20, 4));
+        if (width is < 1 or > 2048 || height is < 1 or > 2048)
+            throw new InvalidDataException("PNG ölçüsü 2048×2048 sınırını aşamaz.");
+        return (width, height);
     }
 
     private void LoadCosmetics()
@@ -265,7 +271,9 @@ public partial class MainWindow : Window
         if (playerName is null || !File.Exists(_skinPath)) return;
         var skinDirectory = Path.Combine(_gameDirectory, "cachedImages", "skins");
         Directory.CreateDirectory(skinDirectory);
-        File.Copy(_skinPath, Path.Combine(skinDirectory, playerName + ".png"), overwrite: true);
+        var cachedFile = Path.Combine(skinDirectory, playerName + ".png");
+        File.Copy(_skinPath, cachedFile, overwrite: true);
+        SelectOfflineCosmetic("skins", playerName, cachedFile);
     }
 
     private void SyncOfflineCapeForActiveProfile()
@@ -274,7 +282,50 @@ public partial class MainWindow : Window
         if (playerName is null || !File.Exists(_capePath)) return;
         var capeDirectory = Path.Combine(_gameDirectory, "cachedImages", "capes");
         Directory.CreateDirectory(capeDirectory);
-        File.Copy(_capePath, Path.Combine(capeDirectory, playerName + ".png"), overwrite: true);
+        var cachedFile = Path.Combine(capeDirectory, playerName + ".png");
+        File.Copy(_capePath, cachedFile, overwrite: true);
+        SelectOfflineCosmetic("capes", playerName, cachedFile);
+    }
+
+    private void SelectOfflineCosmetic(string category, string playerName, string cachedFile)
+    {
+        var selectedDirectory = Path.Combine(_gameDirectory, "cachedImages", category, "selected");
+        Directory.CreateDirectory(selectedDirectory);
+        var selectedFile = Path.Combine(selectedDirectory, playerName + ".png");
+        File.Copy(cachedFile, selectedFile, overwrite: true);
+        File.WriteAllText(Path.Combine(selectedDirectory, "selected.json"), JsonSerializer.Serialize(new
+        {
+            name = playerName,
+            source = Path.GetFileName(cachedFile)
+        }));
+        EnableOfflineCosmeticProvider(category == "skins");
+    }
+
+    private void EnableOfflineCosmeticProvider(bool isSkin)
+    {
+        if (_gameProcess is { HasExited: false }) return;
+        var configPath = Path.Combine(_gameDirectory, "config", "offlineskins-reloaded.json");
+        if (!File.Exists(configPath)) return; // Mod defaults enable both cached providers.
+        try
+        {
+            var config = JsonNode.Parse(File.ReadAllText(configPath)) as JsonObject;
+            if (config is null) return;
+            config[isSkin ? "useCachedSkin" : "useCachedCape"] = true;
+            config[isSkin ? "rememberSkin" : "rememberCape"] = true;
+            Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+            File.WriteAllText(configPath, config.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { }
+    }
+
+    private string GetCosmeticStatus(bool isSkin)
+    {
+        var kind = isSkin ? "Skin" : "Pelerin";
+        if (GetActivePlayerName() is null) return $"{kind} kaydedildi. Profil seçtiğinde otomatik uygulanacak.";
+        if (VersionBox.SelectedItem is not string version || !IsOfflineSkinsSupportedVersion(version))
+            return $"{kind} kaydedildi. Otomatik görünmesi için desteklenen Fabric sürümlerinden birini seç (1.21.6–1.21.11 veya 26.1–26.3).";
+        if (_gameProcess is { HasExited: false }) return $"{kind} kaydedildi. Minecraft'ı kapatıp yeniden açınca otomatik uygulanacak.";
+        return $"{kind} seçili profil için kaydedildi; Nova'nın Fabric sürümünde otomatik uygulanacak.";
     }
 
     private string? GetActivePlayerName()
@@ -351,6 +402,20 @@ public partial class MainWindow : Window
         if (playerName is null) return;
         var cachedFile = Path.Combine(_gameDirectory, "cachedImages", category, playerName + ".png");
         if (File.Exists(cachedFile)) File.Delete(cachedFile);
+        var selectedDirectory = Path.Combine(_gameDirectory, "cachedImages", category, "selected");
+        var selectedFile = Path.Combine(selectedDirectory, playerName + ".png");
+        var selectedJson = Path.Combine(selectedDirectory, "selected.json");
+        if (File.Exists(selectedFile)) File.Delete(selectedFile);
+        if (File.Exists(selectedJson))
+        {
+            try
+            {
+                var selected = JsonNode.Parse(File.ReadAllText(selectedJson)) as JsonObject;
+                if (string.Equals(selected?["name"]?.GetValue<string>(), playerName, StringComparison.OrdinalIgnoreCase))
+                    File.Delete(selectedJson);
+            }
+            catch (JsonException) { }
+        }
         if (category == "skins")
         {
             var legacyFile = Path.Combine(_gameDirectory, "config", "offlineskins", playerName + ".png");
@@ -544,6 +609,8 @@ public partial class MainWindow : Window
             {
                 if (!ReferenceEquals(_gameProcess, process)) return;
                 _gameProcess = null;
+                SyncOfflineSkinForActiveProfile();
+                SyncOfflineCapeForActiveProfile();
                 _ = _discordPresence.ClearAsync();
                 if (!_busy)
                 {
