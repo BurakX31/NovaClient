@@ -172,7 +172,7 @@ public partial class MainWindow : Window
 
     private void DemoButton_Click(object sender, RoutedEventArgs e)
     {
-        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.4";
+        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.5";
         StatusText.Text = $"Deneme başarılı · Nova Client {version} butonu çalışıyor.";
         ProgressBar.Value = 0;
     }
@@ -614,7 +614,7 @@ public partial class MainWindow : Window
                 _ = _discordPresence.ClearAsync();
                 if (!_busy)
                 {
-                    LaunchButton.Content = "▶   OYUNU BAŞLAT";
+                    LaunchButton.Content = "▶   OYUNA GİR";
                     StatusText.Text = "Minecraft kapandı.";
                 }
             }));
@@ -943,7 +943,7 @@ public partial class MainWindow : Window
         ProgressBar.IsIndeterminate = busy && _launchCts is null;
         if (status is not null) StatusText.Text = status;
         if (busy) LaunchButton.Content = _gameProcess is not null ? "OYUN KAPATILIYOR…" : "HAZIRLANIYOR…";
-        else LaunchButton.Content = _gameProcess is { HasExited: false } ? "■   OYUNU KAPAT" : "▶   OYUNU BAŞLAT";
+        else LaunchButton.Content = _gameProcess is { HasExited: false } ? "■   OYUNU KAPAT" : "▶   OYUNA GİR";
     }
 
     private static string FriendlyError(Exception ex)

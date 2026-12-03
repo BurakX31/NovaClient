@@ -3,9 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Nova Client" Icon="Assets/nova.ico" WindowStyle="None" ResizeMode="CanResize"
-        Width="1120" Height="760" MinWidth="900" MinHeight="650"
+        Width="1280" Height="820" MinWidth="960" MinHeight="700"
         WindowStartupLocation="CenterScreen" StateChanged="MainWindow_StateChanged"
-        Background="#080B0E" Foreground="#F2F6F4" FontFamily="Segoe UI Variable Display">
+        Background="#080B12" Foreground="#F2F6F4" FontFamily="Segoe UI Variable Display">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
@@ -40,10 +40,10 @@
 
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="44" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="224" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="236" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
 
         <!-- Custom title bar -->
-        <Grid Grid.Row="0" Grid.ColumnSpan="2" Background="#090D10">
+        <Grid Grid.Row="0" Grid.ColumnSpan="2" Background="#090D15">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
                 <Viewbox Width="22" Height="22" Margin="0,0,10,0"><Canvas Width="100" Height="100"><Path Data="M50,5 L91,28 L91,72 L50,95 L9,72 L9,28 Z" Fill="#14231D" Stroke="#AAF0CB" StrokeThickness="3" /><Path Data="M37,67 L48,32 L56,32 L45,67 Z M54,65 L62,40 L69,40 L61,65 Z" Fill="#C9FFDF" /></Canvas></Viewbox>
                 <TextBlock Text="NOVA" FontSize="11" FontWeight="ExtraBold" Foreground="#F3F8F5" VerticalAlignment="Center" />
@@ -60,7 +60,7 @@
         </Grid>
 
         <!-- Sidebar -->
-        <Border Grid.Row="1" Grid.Column="0" Background="#0B1013" BorderBrush="#202A2D" BorderThickness="0,0,1,0">
+        <Border Grid.Row="1" Grid.Column="0" Background="#0B1019" BorderBrush="#202A38" BorderThickness="0,0,1,0">
             <DockPanel Margin="16,24,16,18">
                 <StackPanel DockPanel.Dock="Top">
                     <Border Background="#111A18" BorderBrush="#21342D" BorderThickness="1" CornerRadius="11" Padding="13" Margin="0,0,0,30">
@@ -95,12 +95,12 @@
         </Border>
 
         <!-- Main content -->
-        <Grid Grid.Row="1" Grid.Column="1" Margin="30,0,30,18">
+        <Grid Grid.Row="1" Grid.Column="1" Margin="34,0,34,20">
             <Grid.RowDefinitions><RowDefinition Height="62" /><RowDefinition Height="*" /><RowDefinition Height="30" /></Grid.RowDefinitions>
             <Grid Grid.Row="0">
                 <TextBlock x:Name="BreadcrumbText" Text="NOVA  /  Ana sayfa" Foreground="#85928D" FontSize="11" VerticalAlignment="Center" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border BorderBrush="#31473C" Background="#101714" BorderThickness="1" CornerRadius="6" Padding="9,6" Margin="0,0,10,0"><TextBlock Text="ÖN SÜRÜM · 0.2.4" Foreground="#B7F2D2" FontSize="9" FontFamily="Consolas" /></Border>
+                    <Border BorderBrush="#31473C" Background="#101714" BorderThickness="1" CornerRadius="6" Padding="9,6" Margin="0,0,10,0"><TextBlock Text="NOVA CLIENT · 0.2.5" Foreground="#B7F2D2" FontSize="9" FontFamily="Consolas" /></Border>
                     <Button x:Name="ProfilesButton" Content="PROFİLLER" Background="#11171A" Foreground="#C8D5CF" BorderBrush="#2B3938" BorderThickness="1" Padding="12,8" FontSize="9" Margin="0,0,7,0" Click="ProfilesButton_Click" />
                     <Button x:Name="LoginButton" Content="MICROSOFT HESAP EKLE" Padding="13,8" FontSize="9" Click="LoginButton_Click" />
                 </StackPanel>
@@ -110,38 +110,39 @@
                 <ScrollViewer x:Name="HomePage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,6,0,12">
                         <!-- Hero -->
-                        <Border CornerRadius="16" BorderBrush="#263B33" BorderThickness="1" Padding="27,24" Margin="0,0,0,22">
-                            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#14211C" Offset="0" /><GradientStop Color="#10171A" Offset="0.58" /><GradientStop Color="#10161C" Offset="1" /></LinearGradientBrush></Border.Background>
-                            <Grid MinHeight="255"><Grid.ColumnDefinitions><ColumnDefinition Width="1.12*" /><ColumnDefinition Width=".88*" /></Grid.ColumnDefinitions>
+                        <Border CornerRadius="20" BorderBrush="#344458" BorderThickness="1" Padding="32,29" Margin="0,0,0,24">
+                            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#17253A" Offset="0" /><GradientStop Color="#111A2A" Offset="0.52" /><GradientStop Color="#171623" Offset="1" /></LinearGradientBrush></Border.Background>
+                            <Grid MinHeight="300"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*" /><ColumnDefinition Width=".95*" /></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <Border Background="#1B3027" CornerRadius="20" Padding="10,5" HorizontalAlignment="Left"><StackPanel Orientation="Horizontal"><Ellipse Width="6" Height="6" Fill="#A9F0C9" Margin="0,0,7,0" /><TextBlock Text="NOVA'YA HOŞ GELDİN" Foreground="#B7F2D2" FontFamily="Consolas" FontSize="9" /></StackPanel></Border>
-                                    <TextBlock Text="Yeni dünya.&#xA;Yeni hikâye." FontSize="43" FontWeight="SemiBold" LineHeight="48" Margin="0,15,0,9" />
-                                    <TextBlock Text="Sürümünü seç, profilini belirle ve macerana kaldığın yerden devam et." Foreground="#A1AEA8" FontSize="12" TextWrapping="Wrap" MaxWidth="390" LineHeight="19" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,20,0,0" VerticalAlignment="Center">
-                                        <Button x:Name="LaunchButton" Style="{StaticResource BlackLaunchButtonStyle}" Content="▶   OYUNU BAŞLAT" Width="184" Height="46" Click="LaunchButton_Click" />
+                                    <Border Background="#263842" BorderBrush="#3A5A5E" BorderThickness="1" CornerRadius="20" Padding="10,6" HorizontalAlignment="Left"><StackPanel Orientation="Horizontal"><Ellipse Width="6" Height="6" Fill="#A9F0C9" Margin="0,0,7,0" /><TextBlock Text="NOVA GAME CENTER" Foreground="#C6F6DD" FontFamily="Consolas" FontSize="9" /></StackPanel></Border>
+                                    <TextBlock Text="Maceran&#xA;buradan başlar." FontSize="46" FontWeight="SemiBold" LineHeight="51" Margin="0,17,0,10" />
+                                    <TextBlock Text="Sürümünü seç, profilini hazırla ve dünyana tek dokunuşla dön." Foreground="#B0BBC9" FontSize="13" TextWrapping="Wrap" MaxWidth="410" LineHeight="20" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,23,0,0" VerticalAlignment="Center">
+                                        <Button x:Name="LaunchButton" Style="{StaticResource BlackLaunchButtonStyle}" Content="▶   OYUNA GİR" Width="184" Height="48" Click="LaunchButton_Click" />
                                         <Button x:Name="CancelButton" Content="İPTAL" Width="72" Height="40" Margin="8,0,0,0" Padding="8,6" Visibility="Collapsed" Click="CancelButton_Click" />
-                                        <StackPanel Margin="15,0,0,0" VerticalAlignment="Center"><TextBlock Text="MINECRAFT SÜRÜMÜ" Style="{StaticResource LabelStyle}" /><ComboBox x:Name="VersionBox" Width="138" Height="36" Margin="0,5,0,0" IsEditable="False" SelectedIndex="0" SelectionChanged="VersionBox_SelectionChanged" /></StackPanel>
+                                        <StackPanel Margin="15,0,0,0" VerticalAlignment="Center"><TextBlock Text="OYUN SÜRÜMÜ" Style="{StaticResource LabelStyle}" /><ComboBox x:Name="VersionBox" Width="152" Height="38" Margin="0,5,0,0" IsEditable="False" SelectedIndex="0" SelectionChanged="VersionBox_SelectionChanged" /></StackPanel>
                                     </StackPanel>
                                 </StackPanel>
-                                <Grid Grid.Column="1" Height="245" Margin="0,0,4,0">
-                                    <Ellipse Width="220" Height="220" Fill="#1A3228" Opacity=".55" /><Ellipse Width="188" Height="110" Stroke="#8BC5A5" StrokeThickness="1" Opacity=".35"><Ellipse.RenderTransform><RotateTransform Angle="-32" /></Ellipse.RenderTransform></Ellipse><Ellipse Width="168" Height="128" Stroke="#8BC5A5" StrokeThickness="1" Opacity=".23"><Ellipse.RenderTransform><RotateTransform Angle="32" /></Ellipse.RenderTransform></Ellipse>
-                                    <Viewbox Width="120" Height="120"><Canvas Width="100" Height="100"><Path Data="M50,5 L91,28 L91,72 L50,95 L9,72 L9,28 Z" Fill="#14211B" Stroke="#B8F4D1" StrokeThickness="2.4" /><Path Data="M18,33 L50,15 L82,33 L82,67 L50,85 L18,67 Z" Fill="Transparent" Stroke="#66977D" StrokeThickness="1.5" /><Path Data="M31,70 L45,28 L55,28 L42,70 Z M53,68 L63,37 L71,37 L61,68 Z" Fill="#C9FFDF" /></Canvas></Viewbox>
-                                    <TextBlock Text="KENDİ DÜNYANI KUR · 01" HorizontalAlignment="Right" VerticalAlignment="Bottom" Foreground="#72847A" FontSize="8" FontFamily="Consolas" />
+                                <Grid Grid.Column="1" Height="285" Margin="0,0,4,0" ClipToBounds="True">
+                                    <Ellipse Width="310" Height="240" Fill="#35535A" Opacity=".24" /><Ellipse Width="235" Height="235" Fill="#A9F0C9" Opacity=".07" /><Ellipse Width="222" Height="125" Stroke="#A9F0C9" StrokeThickness="1" Opacity=".34"><Ellipse.RenderTransform><RotateTransform Angle="-28" /></Ellipse.RenderTransform></Ellipse><Ellipse Width="208" Height="148" Stroke="#91A8FF" StrokeThickness="1" Opacity=".26"><Ellipse.RenderTransform><RotateTransform Angle="28" /></Ellipse.RenderTransform></Ellipse>
+                                    <Path Data="M0,214 L88,145 L157,193 L228,128 L340,207 L340,285 L0,285 Z" Fill="#182A31" Opacity=".78" /><Path Data="M30,285 L104,190 L171,236 L239,173 L330,260 L330,285 Z" Fill="#24383B" Opacity=".82" /><Path Data="M30,285 L104,190 L125,204 L104,211 L83,237 L66,245 Z" Fill="#A9F0C9" Opacity=".2" /><Path Data="M170,285 L239,173 L258,191 L240,198 L223,223 Z" Fill="#BDD5FF" Opacity=".15" />
+                                    <Viewbox Width="104" Height="104" Margin="0,0,0,45"><Canvas Width="100" Height="100"><Path Data="M50,5 L91,28 L91,72 L50,95 L9,72 L9,28 Z" Fill="#14211B" Stroke="#B8F4D1" StrokeThickness="2.4" /><Path Data="M18,33 L50,15 L82,33 L82,67 L50,85 L18,67 Z" Fill="Transparent" Stroke="#66977D" StrokeThickness="1.5" /><Path Data="M31,70 L45,28 L55,28 L42,70 Z M53,68 L63,37 L71,37 L61,68 Z" Fill="#C9FFDF" /></Canvas></Viewbox>
+                                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#101923" BorderBrush="#354451" BorderThickness="1" CornerRadius="6" Padding="9,6"><TextBlock Text="JAVA EDITION  /  NOVA" Foreground="#B7F2D2" FontSize="8" FontFamily="Consolas" /></Border>
                                 </Grid>
                             </Grid>
                         </Border>
 
                         <!-- Quick actions -->
                         <Grid Margin="0,0,0,20"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <StackPanel><TextBlock Text="OYUN MERKEZİ" Foreground="#9ABAA8" FontFamily="Consolas" FontSize="9" /><TextBlock Text="Kontrol paneli" FontSize="18" FontWeight="Bold" Margin="0,4,0,0" /></StackPanel>
+                            <StackPanel><TextBlock Text="KİŞİSEL MERKEZİN" Foreground="#9ABAA8" FontFamily="Consolas" FontSize="9" /><TextBlock Text="Oyun kurulumun" FontSize="19" FontWeight="Bold" Margin="0,4,0,0" /></StackPanel>
                             <Button Grid.Column="1" x:Name="OpenModsFolderButton" Content="MODS KLASÖRÜ" VerticalAlignment="Bottom" Padding="13,9" FontSize="9" Click="OpenModsFolderButton_Click" />
                         </Grid>
 
                         <!-- Info cards -->
                         <UniformGrid Columns="3" Rows="1" Margin="0,0,0,12">
-                            <Border Style="{StaticResource CardStyle}" Margin="0,0,7,0"><StackPanel><StackPanel Orientation="Horizontal"><Border Width="28" Height="28" Background="#1A2D25" CornerRadius="8"><TextBlock Text="◈" Foreground="#B7F2D2" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="  MINECRAFT SÜRÜMÜ" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" /></StackPanel><TextBlock x:Name="VersionValue" Text="Yükleniyor…" FontSize="20" FontWeight="Bold" Margin="0,16,0,3" /><TextBlock Text="Java Edition · Resmî sürümler" FontSize="9" Foreground="#84918E" /></StackPanel></Border>
-                            <Border Style="{StaticResource CardStyle}" Margin="4,0"><StackPanel><StackPanel Orientation="Horizontal"><Border Width="28" Height="28" Background="#1A2D25" CornerRadius="8"><TextBlock Text="▥" Foreground="#B7F2D2" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="  BELLEK TAHSİSİ" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" /></StackPanel><TextBlock x:Name="RamValue" Text="4 GB" FontSize="20" FontWeight="Bold" Margin="0,16,0,3" /><Slider x:Name="RamSlider" Minimum="2" Maximum="12" Value="4" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="RamSlider_ValueChanged" /></StackPanel></Border>
-                            <Border Style="{StaticResource CardStyle}" Margin="7,0,0,0"><StackPanel><StackPanel Orientation="Horizontal"><Border Width="28" Height="28" Background="#1A2D25" CornerRadius="8"><TextBlock Text="◉" Foreground="#B7F2D2" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="  OYUN PROFİLİ" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" /></StackPanel><TextBlock x:Name="ProfileValue" Text="Çevrimdışı" FontSize="20" FontWeight="Bold" Margin="0,16,0,3" /><TextBlock x:Name="ProfileHint" Text="Hesabını bağlayarak devam et" FontSize="9" Foreground="#84918E" /></StackPanel></Border>
+                            <Border Style="{StaticResource CardStyle}" Margin="0,0,7,0"><StackPanel><StackPanel Orientation="Horizontal"><Border Width="28" Height="28" Background="#1A2D25" CornerRadius="8"><TextBlock Text="◈" Foreground="#B7F2D2" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="  OYUN SÜRÜMÜ" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" /></StackPanel><TextBlock x:Name="VersionValue" Text="Yükleniyor…" FontSize="22" FontWeight="Bold" Margin="0,16,0,3" /><TextBlock Text="Java Edition · Resmî sürüm" FontSize="9" Foreground="#84918E" /></StackPanel></Border>
+                            <Border Style="{StaticResource CardStyle}" Margin="4,0"><StackPanel><StackPanel Orientation="Horizontal"><Border Width="28" Height="28" Background="#1A2D25" CornerRadius="8"><TextBlock Text="▥" Foreground="#B7F2D2" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="  PERFORMANS" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" /></StackPanel><TextBlock x:Name="RamValue" Text="4 GB" FontSize="22" FontWeight="Bold" Margin="0,16,0,3" /><Slider x:Name="RamSlider" Minimum="2" Maximum="12" Value="4" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="RamSlider_ValueChanged" /></StackPanel></Border>
+                            <Border Style="{StaticResource CardStyle}" Margin="7,0,0,0"><StackPanel><StackPanel Orientation="Horizontal"><Border Width="28" Height="28" Background="#1A2D25" CornerRadius="8"><TextBlock Text="◉" Foreground="#B7F2D2" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="  AKTİF PROFİL" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" /></StackPanel><TextBlock x:Name="ProfileValue" Text="Çevrimdışı" FontSize="22" FontWeight="Bold" Margin="0,16,0,3" /><TextBlock x:Name="ProfileHint" Text="Hesabını bağlayarak devam et" FontSize="9" Foreground="#84918E" /></StackPanel></Border>
                         </UniformGrid>
 
                         <!-- News and launch status -->
