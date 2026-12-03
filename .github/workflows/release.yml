@@ -38,6 +38,16 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Set up Java for Nova in-game HUD
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build Nova in-game HUD
+        shell: pwsh
+        run: .\NovaGameplay\gradlew.bat -p NovaGameplay build
+
       - name: Publish Windows launcher
         shell: pwsh
         run: >-

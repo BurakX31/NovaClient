@@ -430,7 +430,10 @@ public partial class MainWindow : Window
         {
             if (!Directory.Exists(modsDirectory)) return;
             foreach (var file in Directory.EnumerateFiles(modsDirectory, "*.jar"))
+            {
+                if (Path.GetFileName(file).StartsWith("nova-gameplay-", StringComparison.OrdinalIgnoreCase)) continue;
                 File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.Hidden);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
@@ -787,6 +790,15 @@ public partial class MainWindow : Window
         version.StartsWith("1.21.", StringComparison.OrdinalIgnoreCase) ||
         version is "1.21" or "26.1" or "26.1.1" or "26.1.2" or "26.2" or "26.3";
 
+    private static byte[] ReadEmbeddedNovaGameplay()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("NovaClient.NovaGameplay.1.21.11.jar")
+            ?? throw new InvalidOperationException("Nova oyun içi HUD bileşeni başlatıcı paketinde bulunamadı.");
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return memory.ToArray();
+    }
+
     private async Task InstallNovaModsCoreAsync(string minecraftVersion)
     {
         var loadersJson = await Web.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(minecraftVersion)}");
@@ -804,7 +816,7 @@ public partial class MainWindow : Window
         // YACL is also required by some third-party Fabric mods (for example Health Indicators).
         // Keep it in Nova's managed set so cleanup never removes a manually supplied copy without
         // replacing it with the matching version for the selected Minecraft version.
-        var modSlugs = new List<string> { "fabric-api", "keycps", "collective", "simple-menu", "chat-heads", "yacl" };
+        var modSlugs = new List<string> { "fabric-api", "collective", "simple-menu", "yacl" };
         if (IsOfflineSkinsSupportedVersion(minecraftVersion))
             modSlugs.AddRange(new[] { "offlineskins-reloaded", "placeholder-api", "modmenu" });
         foreach (var slug in modSlugs)
@@ -812,11 +824,13 @@ public partial class MainWindow : Window
             downloads.Add(await DownloadModrinthFileAsync(slug, minecraftVersion));
             StatusText.Text = $"Nova kurulumu · {slug} indiriliyor · {downloads.Count}/{modSlugs.Count}";
         }
+        if (minecraftVersion == "1.21.11")
+            downloads.Add(("nova-gameplay-1.21.11.jar", ReadEmbeddedNovaGameplay()));
 
         var modDir = Path.Combine(_gameDirectory, "mods");
         Directory.CreateDirectory(modDir);
         var currentModNames = downloads.Select(file => file.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var managedPrefixes = new[] { "fabric-api-", "keycps-", "collective-", "simplemenu-", "simple-menu-", "chat_heads-", "chat-heads-", "offlineskins-", "offline-skins-", "offlineskins-reloaded-", "yet_another_config_lib_v3-", "yacl-", "placeholder-api-", "modmenu-" };
+        var managedPrefixes = new[] { "fabric-api-", "keycps-", "collective-", "simplemenu-", "simple-menu-", "chat_heads-", "chat-heads-", "nova-gameplay-", "offlineskins-", "offline-skins-", "offlineskins-reloaded-", "yet_another_config_lib_v3-", "yacl-", "placeholder-api-", "modmenu-" };
         foreach (var oldMod in Directory.EnumerateFiles(modDir, "*.jar"))
         {
             var oldName = Path.GetFileName(oldMod);
@@ -832,7 +846,10 @@ public partial class MainWindow : Window
             if (File.Exists(modPath))
                 File.SetAttributes(modPath, File.GetAttributes(modPath) & ~FileAttributes.Hidden);
             await File.WriteAllBytesAsync(modPath, file.Bytes);
-            File.SetAttributes(modPath, File.GetAttributes(modPath) & ~FileAttributes.Hidden);
+            if (file.Name.StartsWith("nova-gameplay-", StringComparison.OrdinalIgnoreCase))
+                File.SetAttributes(modPath, File.GetAttributes(modPath) | FileAttributes.Hidden);
+            else
+                File.SetAttributes(modPath, File.GetAttributes(modPath) & ~FileAttributes.Hidden);
         }
 
         var profileFolder = Path.Combine(_gameDirectory, "versions", profileId);
@@ -843,7 +860,7 @@ public partial class MainWindow : Window
 
         await _launcher.InstallAsync(minecraftVersion);
         await _launcher.InstallAsync(profileId);
-        StatusText.Text = $"Nova modları hazır · Fabric {loaderVersion} · {minecraftVersion}{(IsOfflineSkinsSupportedVersion(minecraftVersion) ? " · çevrimdışı skin desteği açık" : "")}.";
+        StatusText.Text = $"Nova modları hazır · Fabric {loaderVersion} · {minecraftVersion}{(minecraftVersion == "1.21.11" ? " · Nova oyun içi HUD hazır" : " · Nova HUD şu an yalnızca 1.21.11 için hazır")}{(IsOfflineSkinsSupportedVersion(minecraftVersion) ? " · çevrimdışı skin desteği açık" : "")}.";
     }
 
     private string? FindInstalledFabricProfile(string minecraftVersion)
@@ -861,6 +878,8 @@ public partial class MainWindow : Window
                 if (!File.Exists(Path.Combine(mods, file))) return null;
             if (IsNovaScreenVersion(minecraftVersion) &&
                 !files.Any(IsYaclModFile)) return null;
+            if (minecraftVersion == "1.21.11" &&
+                !files.Any(file => file.StartsWith("nova-gameplay-1.21.11", StringComparison.OrdinalIgnoreCase))) return null;
             if (IsOfflineSkinsSupportedVersion(minecraftVersion) &&
                 !files.Any(file => file.StartsWith("offlineskins-reloaded-", StringComparison.OrdinalIgnoreCase))) return null;
             var profileId = root.GetProperty("profileId").GetString();
@@ -883,7 +902,7 @@ public partial class MainWindow : Window
                 !root.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Array) return;
             var installedNames = files.EnumerateArray().Select(file => file.GetString()).Where(name => name is not null)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var managedPrefixes = new[] { "fabric-api-", "keycps-", "collective-", "simplemenu-", "simple-menu-", "chat_heads-", "chat-heads-", "offlineskins-", "offline-skins-", "offlineskins-reloaded-", "yet_another_config_lib_v3-", "yacl-", "placeholder-api-", "modmenu-" };
+            var managedPrefixes = new[] { "fabric-api-", "keycps-", "collective-", "simplemenu-", "simple-menu-", "chat_heads-", "chat-heads-", "nova-gameplay-", "offlineskins-", "offline-skins-", "offlineskins-reloaded-", "yet_another_config_lib_v3-", "yacl-", "placeholder-api-", "modmenu-" };
             foreach (var path in Directory.EnumerateFiles(modsDirectory, "*.jar"))
             {
                 var name = Path.GetFileName(path);

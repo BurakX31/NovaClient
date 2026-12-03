@@ -1,6 +1,8 @@
 bin/
 obj/
 publish*/
+NovaGameplay/.gradle/
+NovaGameplay/build/
 .vs/
 *.user
 *.suo

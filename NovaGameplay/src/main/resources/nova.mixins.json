@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.nova.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["NovaChatHudMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
