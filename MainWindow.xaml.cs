@@ -172,7 +172,7 @@ public partial class MainWindow : Window
 
     private void DemoButton_Click(object sender, RoutedEventArgs e)
     {
-        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.5";
+        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.6";
         StatusText.Text = $"Deneme başarılı · Nova Client {version} butonu çalışıyor.";
         ProgressBar.Value = 0;
     }

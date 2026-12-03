@@ -8,7 +8,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>NovaClient</AssemblyName>
     <RootNamespace>NovaClient</RootNamespace>
-    <Version>0.2.5</Version>
+    <Version>0.2.6</Version>
     <ApplicationIcon>Assets\nova.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

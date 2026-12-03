@@ -100,7 +100,7 @@
             <Grid Grid.Row="0">
                 <TextBlock x:Name="BreadcrumbText" Text="NOVA  /  Ana sayfa" Foreground="#85928D" FontSize="11" VerticalAlignment="Center" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border BorderBrush="#31473C" Background="#101714" BorderThickness="1" CornerRadius="6" Padding="9,6" Margin="0,0,10,0"><TextBlock Text="NOVA CLIENT · 0.2.5" Foreground="#B7F2D2" FontSize="9" FontFamily="Consolas" /></Border>
+                    <Border BorderBrush="#31473C" Background="#101714" BorderThickness="1" CornerRadius="6" Padding="9,6" Margin="0,0,10,0"><TextBlock Text="NOVA CLIENT · 0.2.6" Foreground="#B7F2D2" FontSize="9" FontFamily="Consolas" /></Border>
                     <Button x:Name="ProfilesButton" Content="PROFİLLER" Background="#11171A" Foreground="#C8D5CF" BorderBrush="#2B3938" BorderThickness="1" Padding="12,8" FontSize="9" Margin="0,0,7,0" Click="ProfilesButton_Click" />
                     <Button x:Name="LoginButton" Content="MICROSOFT HESAP EKLE" Padding="13,8" FontSize="9" Click="LoginButton_Click" />
                 </StackPanel>
@@ -118,7 +118,7 @@
                                     <TextBlock Text="Maceran&#xA;buradan başlar." FontSize="46" FontWeight="SemiBold" LineHeight="51" Margin="0,17,0,10" />
                                     <TextBlock Text="Sürümünü seç, profilini hazırla ve dünyana tek dokunuşla dön." Foreground="#B0BBC9" FontSize="13" TextWrapping="Wrap" MaxWidth="410" LineHeight="20" />
                                     <StackPanel Orientation="Horizontal" Margin="0,23,0,0" VerticalAlignment="Center">
-                                        <Button x:Name="LaunchButton" Style="{StaticResource BlackLaunchButtonStyle}" Content="▶   OYUNA GİR" Width="184" Height="48" Click="LaunchButton_Click" />
+                                        <Button x:Name="LaunchButton" Style="{StaticResource BlackLaunchButtonStyle}" Foreground="#07120D" Background="#B7F2D2" BorderBrush="#B7F2D2" Content="▶   OYUNA GİR" Width="184" Height="48" Click="LaunchButton_Click" />
                                         <Button x:Name="CancelButton" Content="İPTAL" Width="72" Height="40" Margin="8,0,0,0" Padding="8,6" Visibility="Collapsed" Click="CancelButton_Click" />
                                         <StackPanel Margin="15,0,0,0" VerticalAlignment="Center"><TextBlock Text="OYUN SÜRÜMÜ" Style="{StaticResource LabelStyle}" /><ComboBox x:Name="VersionBox" Width="152" Height="38" Margin="0,5,0,0" IsEditable="False" SelectedIndex="0" SelectionChanged="VersionBox_SelectionChanged" /></StackPanel>
                                     </StackPanel>
