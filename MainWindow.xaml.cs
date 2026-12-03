@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     public MainWindow(string updateOwner, string updateRepository)
     {
         InitializeComponent();
+        ClientVersionText.Text = $"NOVA CLIENT · {Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "?"}";
         _updateOwner = updateOwner;
         _updateRepository = updateRepository;
         var novaDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NovaClient");
@@ -874,6 +875,13 @@ public partial class MainWindow : Window
                 !files.Any(IsYaclModFile)) return null;
             if (minecraftVersion == "1.21.11" &&
                 !files.Any(file => file.StartsWith("nova-gameplay-1.21.11", StringComparison.OrdinalIgnoreCase))) return null;
+            if (minecraftVersion == "1.21.11")
+            {
+                var novaJar = Path.Combine(mods, "nova-gameplay-1.21.11.jar");
+                var installedHash = SHA256.HashData(File.ReadAllBytes(novaJar));
+                var bundledHash = SHA256.HashData(ReadEmbeddedNovaGameplay());
+                if (!CryptographicOperations.FixedTimeEquals(installedHash, bundledHash)) return null;
+            }
             if (IsOfflineSkinsSupportedVersion(minecraftVersion) &&
                 !files.Any(file => file.StartsWith("offlineskins-reloaded-", StringComparison.OrdinalIgnoreCase))) return null;
             var profileId = root.GetProperty("profileId").GetString();
