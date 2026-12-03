@@ -15,12 +15,12 @@ Windows'ta .NET 8 SDK kurulu olmalı. `NovaClient.csproj` dosyasını Visual Stu
 - Microsoft girişi olmadan çevrimdışı/tek oyunculu başlatmayı destekler.
 - Birden fazla yerel çevrimdışı oyuncu profili ekleyip seçebilir. Bu profiller Microsoft hesabı değildir; yalnızca çevrimdışı oyun ve çevrimdışı moda izin veren sunucular içindir.
 - Sol menüden sürüm seçimini açar; artık ayrı bir Modlar menüsü göstermez.
-- Desteklenen sürümlerde ilk başlatmada Fabric altyapısını, tuş/CPS göstergesini, sohbet oyuncu kafalarını ve ana menü ayarlarını otomatik kurar. Envanter arayüzünü değiştiren JuxtUI kullanılmaz.
+- İsteğe bağlı Fabric modlarını ve çevrimdışı görünüm desteği için gereken bileşenleri kurar.
 - Mod dosyalarını Modrinth üzerinden indirir ve SHA-512 ile doğrular.
 - Yerel Profil Ekle penceresi, çevrimdışı profilleri cihazda saklar. Microsoft hesabı ile giriş ayrı düğmeden yapılır.
 - Başlangıçta NovaClient GitHub Releases deposunda daha yeni sürüm olup olmadığını kontrol eder; yayınlanan tek dosyalık Windows paketi indirilir, SHA-256 ile doğrulanır ve uygulama yeniden açılarak güncellenir.
 
-Desteklenen sürümde **Oyunu Başlat** düğmesine basman yeterli; ilk açılışta gerekli dosyalar indirilir. Tuş göstergesini oyun içinde **Sağ Shift** ile düzenleyebilirsin.
+**Oyunu Başlat** düğmesine basman yeterli; ilk açılışta gerekli dosyalar indirilir.
 
 ## Yeni sürüm yayınlama
 

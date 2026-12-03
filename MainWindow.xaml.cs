@@ -650,7 +650,7 @@ public partial class MainWindow : Window
             _gameProcess = process;
             _ = MaintainDiscordPresenceAsync(process, version, _session.Username ?? "Oyuncu");
             _ = ApplyNovaIconToGameAsync(process);
-            StatusText.Text = $"Minecraft {version} başlatıldı{(installedFabricProfile is not null ? " · sohbet kafaları ve tuş göstergesi açık" : "")}. Keyifli oyunlar!";
+            StatusText.Text = $"Minecraft {version} başlatıldı. Keyifli oyunlar!";
             ProgressBar.Value = 100;
         }
         catch (OperationCanceledException) { StatusText.Text = "İndirme/başlatma iptal edildi."; }
@@ -788,15 +788,6 @@ public partial class MainWindow : Window
         version.StartsWith("1.21.", StringComparison.OrdinalIgnoreCase) ||
         version is "1.21" or "26.1" or "26.1.1" or "26.1.2" or "26.2" or "26.3";
 
-    private static byte[] ReadEmbeddedNovaGameplay()
-    {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("NovaClient.NovaGameplay.1.21.11.jar")
-            ?? throw new InvalidOperationException("Nova oyun içi HUD bileşeni başlatıcı paketinde bulunamadı.");
-        using var memory = new MemoryStream();
-        stream.CopyTo(memory);
-        return memory.ToArray();
-    }
-
     private async Task InstallNovaModsCoreAsync(string minecraftVersion)
     {
         var loadersJson = await Web.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(minecraftVersion)}");
@@ -822,9 +813,6 @@ public partial class MainWindow : Window
             downloads.Add(await DownloadModrinthFileAsync(slug, minecraftVersion));
             StatusText.Text = $"Nova kurulumu · {slug} indiriliyor · {downloads.Count}/{modSlugs.Count}";
         }
-        if (minecraftVersion == "1.21.11")
-            downloads.Add(("nova-gameplay-1.21.11.jar", ReadEmbeddedNovaGameplay()));
-
         var modDir = Path.Combine(_gameDirectory, "mods");
         Directory.CreateDirectory(modDir);
         var currentModNames = downloads.Select(file => file.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -855,7 +843,7 @@ public partial class MainWindow : Window
 
         await _launcher.InstallAsync(minecraftVersion);
         await _launcher.InstallAsync(profileId);
-        StatusText.Text = $"Nova modları hazır · Fabric {loaderVersion} · {minecraftVersion}{(minecraftVersion == "1.21.11" ? " · Nova oyun içi HUD hazır" : " · Nova HUD şu an yalnızca 1.21.11 için hazır")}{(IsOfflineSkinsSupportedVersion(minecraftVersion) ? " · çevrimdışı skin desteği açık" : "")}.";
+        StatusText.Text = $"Nova modları hazır · Fabric {loaderVersion} · {minecraftVersion}{(IsOfflineSkinsSupportedVersion(minecraftVersion) ? " · çevrimdışı skin desteği açık" : "")}.";
     }
 
     private string? FindInstalledFabricProfile(string minecraftVersion)
@@ -873,15 +861,6 @@ public partial class MainWindow : Window
                 if (!File.Exists(Path.Combine(mods, file))) return null;
             if (IsNovaScreenVersion(minecraftVersion) &&
                 !files.Any(IsYaclModFile)) return null;
-            if (minecraftVersion == "1.21.11" &&
-                !files.Any(file => file.StartsWith("nova-gameplay-1.21.11", StringComparison.OrdinalIgnoreCase))) return null;
-            if (minecraftVersion == "1.21.11")
-            {
-                var novaJar = Path.Combine(mods, "nova-gameplay-1.21.11.jar");
-                var installedHash = SHA256.HashData(File.ReadAllBytes(novaJar));
-                var bundledHash = SHA256.HashData(ReadEmbeddedNovaGameplay());
-                if (!CryptographicOperations.FixedTimeEquals(installedHash, bundledHash)) return null;
-            }
             if (IsOfflineSkinsSupportedVersion(minecraftVersion) &&
                 !files.Any(file => file.StartsWith("offlineskins-reloaded-", StringComparison.OrdinalIgnoreCase))) return null;
             var profileId = root.GetProperty("profileId").GetString();
@@ -897,7 +876,10 @@ public partial class MainWindow : Window
         var modsDirectory = Path.Combine(_gameDirectory, "mods");
         try
         {
-            if (!File.Exists(statePath) || !Directory.Exists(modsDirectory)) return;
+            if (!Directory.Exists(modsDirectory)) return;
+            foreach (var oldHud in Directory.EnumerateFiles(modsDirectory, "nova-gameplay-*.jar"))
+                File.Delete(oldHud);
+            if (!File.Exists(statePath)) return;
             using var state = JsonDocument.Parse(File.ReadAllText(statePath));
             var root = state.RootElement;
             if (!string.Equals(root.GetProperty("minecraftVersion").GetString(), minecraftVersion, StringComparison.OrdinalIgnoreCase) ||
@@ -974,7 +956,7 @@ public partial class MainWindow : Window
         if (!_busy)
         {
             var modded = FindInstalledFabricProfile(selectedVersion) is not null;
-            StatusText.Text = modded ? $"Hazır · {selectedVersion} · Sohbet kafaları ve tuş göstergesi etkin" : $"Hazır · Seçili sürüm {selectedVersion}";
+            StatusText.Text = modded ? $"Hazır · {selectedVersion} · Fabric modları etkin" : $"Hazır · Seçili sürüm {selectedVersion}";
         }
     }
 
