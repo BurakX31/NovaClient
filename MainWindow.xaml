@@ -100,7 +100,7 @@
             <Grid Grid.Row="0">
                 <TextBlock x:Name="BreadcrumbText" Text="NOVA  /  Ana sayfa" Foreground="#85928D" FontSize="11" VerticalAlignment="Center" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border BorderBrush="#31473C" Background="#101714" BorderThickness="1" CornerRadius="6" Padding="9,6" Margin="0,0,10,0"><TextBlock Text="ÖN SÜRÜM 0.2.2" Foreground="#B7F2D2" FontSize="9" FontFamily="Consolas" /></Border>
+                    <Border BorderBrush="#31473C" Background="#101714" BorderThickness="1" CornerRadius="6" Padding="9,6" Margin="0,0,10,0"><TextBlock Text="TEST GÜNCELLEMESİ · 0.2.3" Foreground="#B7F2D2" FontSize="9" FontFamily="Consolas" /></Border>
                     <Button x:Name="ProfilesButton" Content="PROFİLLER" Background="#11171A" Foreground="#C8D5CF" BorderBrush="#2B3938" BorderThickness="1" Padding="12,8" FontSize="9" Margin="0,0,7,0" Click="ProfilesButton_Click" />
                     <Button x:Name="LoginButton" Content="MICROSOFT HESAP EKLE" Padding="13,8" FontSize="9" Click="LoginButton_Click" />
                 </StackPanel>
@@ -146,7 +146,7 @@
 
                         <!-- News and launch status -->
                         <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="1.2*" /><ColumnDefinition Width=".8*" /></Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,6,0" Padding="19"><StackPanel><TextBlock Text="NOVA'DAN" Foreground="#9ABAA8" FontFamily="Consolas" FontSize="9" /><TextBlock Text="Hazırsan, macera başlıyor." FontSize="14" FontWeight="Bold" Margin="0,8,0,5" /><TextBlock Text="Resmî Minecraft sürümlerini indir, hesabını veya yerel profilini seç ve kendi dünyana adım at." FontSize="10" Foreground="#929F9A" TextWrapping="Wrap" LineHeight="16" /></StackPanel></Border>
+                            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,6,0" Padding="19"><StackPanel><TextBlock Text="GÜNCELLEME TESTİ" Foreground="#9ABAA8" FontFamily="Consolas" FontSize="9" /><TextBlock Text="Nova Client 0.2.3 güncellendi!" FontSize="14" FontWeight="Bold" Margin="0,8,0,5" /><TextBlock Text="Otomatik güncelleme başarılı. Bu not, yeni sürüm açıldığında görünür." FontSize="10" Foreground="#929F9A" TextWrapping="Wrap" LineHeight="16" /></StackPanel></Border>
                             <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="6,0,0,0" Padding="19"><StackPanel><StackPanel Orientation="Horizontal"><TextBlock Text="BAŞLATMA DURUMU" Foreground="#9ABAA8" FontFamily="Consolas" FontSize="9" /><Ellipse Width="6" Height="6" Fill="#A9F0C9" Margin="8,0,0,0" VerticalAlignment="Center" /></StackPanel><TextBlock x:Name="StatusText" Text="Hazır · Sürüm seçip başlatabilirsin" FontSize="10" Foreground="#B7F2D2" TextWrapping="Wrap" Margin="0,9,0,0" /><ProgressBar x:Name="ProgressBar" Height="4" Margin="0,13,0,0" Minimum="0" Maximum="100" Value="0" Background="#263039" Foreground="#B7F2D2" BorderThickness="0" /></StackPanel></Border>
                         </Grid>
                     </StackPanel>
