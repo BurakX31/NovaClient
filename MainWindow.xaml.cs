@@ -172,7 +172,7 @@ public partial class MainWindow : Window
 
     private void DemoButton_Click(object sender, RoutedEventArgs e)
     {
-        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.6";
+        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.7";
         StatusText.Text = $"Deneme başarılı · Nova Client {version} butonu çalışıyor.";
         ProgressBar.Value = 0;
     }
@@ -504,16 +504,43 @@ public partial class MainWindow : Window
                 var row = new Grid { Margin = new Thickness(0, 0, 0, 5) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var name = new TextBlock { Text = profile, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0), Foreground = System.Windows.Media.Brushes.White };
                 var select = new Button { Content = selected ? "SEÇİLDİ" : "SEÇ", Padding = new Thickness(13, 6, 13, 6), Margin = new Thickness(5), IsEnabled = !selected, FontSize = 9 };
+                var delete = new Button { Content = "SİL", Padding = new Thickness(11, 6, 11, 6), Margin = new Thickness(3, 5, 5, 5), FontSize = 9, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(43, 25, 28)), Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 177, 177)), BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 57, 62)) };
                 Grid.SetColumn(select, 1);
+                Grid.SetColumn(delete, 2);
                 row.Children.Add(name);
                 row.Children.Add(select);
+                row.Children.Add(delete);
                 var surface = new Border { Background = new System.Windows.Media.SolidColorBrush(selected ? System.Windows.Media.Color.FromRgb(25, 47, 37) : System.Windows.Media.Color.FromRgb(17, 23, 26)), BorderBrush = new System.Windows.Media.SolidColorBrush(selected ? System.Windows.Media.Color.FromRgb(110, 174, 137) : System.Windows.Media.Color.FromRgb(38, 48, 57)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Child = row };
                 select.Click += (_, _) =>
                 {
                     UseOfflineProfile(profile);
                     dialog.DialogResult = true;
+                };
+                delete.Click += (_, _) =>
+                {
+                    var answer = MessageBox.Show(dialog,
+                        $"'{profile}' profilini listeden silmek istiyor musun? Skin ve pelerin dosyaların korunur.",
+                        "Profili sil", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                    if (answer != MessageBoxResult.Yes) return;
+
+                    _offlineProfiles.RemoveAll(name => string.Equals(name, profile, StringComparison.OrdinalIgnoreCase));
+                    if (selected)
+                    {
+                        _activeOfflineProfile = null;
+                        _session = null;
+                        AccountName.Text = "Hesap bağlanmadı";
+                        AccountState.Text = "Microsoft hesabı ile giriş yap";
+                        ProfileValue.Text = "Çevrimdışı";
+                        ProfileHint.Text = "Hesap seç veya ekle";
+                        if (_offlineProfiles.FirstOrDefault() is { } nextProfile)
+                            UseOfflineProfile(nextProfile, updateStatus: false);
+                    }
+                    SaveOfflineProfiles();
+                    StatusText.Text = $"{profile} profili silindi.";
+                    RenderProfiles();
                 };
                 profileRows.Children.Add(surface);
             }

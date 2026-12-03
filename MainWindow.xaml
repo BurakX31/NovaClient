@@ -100,7 +100,7 @@
             <Grid Grid.Row="0">
                 <TextBlock x:Name="BreadcrumbText" Text="NOVA  /  Ana sayfa" Foreground="#85928D" FontSize="11" VerticalAlignment="Center" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border BorderBrush="#31473C" Background="#101714" BorderThickness="1" CornerRadius="6" Padding="9,6" Margin="0,0,10,0"><TextBlock Text="NOVA CLIENT · 0.2.6" Foreground="#B7F2D2" FontSize="9" FontFamily="Consolas" /></Border>
+                    <Border BorderBrush="#31473C" Background="#101714" BorderThickness="1" CornerRadius="6" Padding="9,6" Margin="0,0,10,0"><TextBlock Text="NOVA CLIENT · 0.2.7" Foreground="#B7F2D2" FontSize="9" FontFamily="Consolas" /></Border>
                     <Button x:Name="ProfilesButton" Content="PROFİLLER" Background="#11171A" Foreground="#C8D5CF" BorderBrush="#2B3938" BorderThickness="1" Padding="12,8" FontSize="9" Margin="0,0,7,0" Click="ProfilesButton_Click" />
                     <Button x:Name="LoginButton" Content="MICROSOFT HESAP EKLE" Padding="13,8" FontSize="9" Click="LoginButton_Click" />
                 </StackPanel>
