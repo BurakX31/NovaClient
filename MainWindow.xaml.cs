@@ -690,7 +690,7 @@ public partial class MainWindow : Window
                 await InstallNovaModsCoreAsync(version);
                 installedFabricProfile = FindInstalledFabricProfile(version);
             }
-            var launchVersion = installedFabricProfile ?? version;
+            var launchVersion = FindBrowserFabricProfile(version) ?? installedFabricProfile ?? version;
             SyncOfflineSkinForActiveProfile();
             SyncOfflineCapeForActiveProfile();
             var options = new MLaunchOption { Session = _session, MaximumRamMb = (int)RamSlider.Value * 1024 };

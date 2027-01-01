@@ -170,6 +170,7 @@ public partial class MainWindow
             var files = new List<(string Name, byte[] Bytes)>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             await CollectModFilesAsync(mod.ProjectId, null, version, seen, files);
+            var profileId = await EnsureBrowserFabricProfileAsync(version);
             var dir = Path.Combine(_gameDirectory, "mods");
             Directory.CreateDirectory(dir);
             foreach (var file in files)
@@ -177,12 +178,48 @@ public partial class MainWindow
                 var destination = Path.Combine(dir, file.Name);
                 if (!File.Exists(destination)) await File.WriteAllBytesAsync(destination, file.Bytes);
             }
+            await File.WriteAllTextAsync(Path.Combine(_gameDirectory, "mod-browser-profile.json"),
+                JsonSerializer.Serialize(new { minecraftVersion = version, profileId }));
             await RefreshInstalledModsAsync();
             ModSearchStatus.Text = $"{mod.Name} hazır. Fabric profiliyle oyunu yeniden başlat.";
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException or InvalidOperationException or TaskCanceledException or UnauthorizedAccessException)
         { ModSearchStatus.Text = "Mod eklenemedi · " + FriendlyError(ex); }
         finally { _modOperation = false; }
+    }
+
+    private async Task<string> EnsureBrowserFabricProfileAsync(string version)
+    {
+        var loaders = JsonDocument.Parse(await Web.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(version)}"));
+        using (loaders)
+        {
+            var loader = loaders.RootElement.EnumerateArray().FirstOrDefault(x => x.GetProperty("loader").GetProperty("stable").GetBoolean());
+            if (loader.ValueKind == JsonValueKind.Undefined) throw new InvalidOperationException("Bu sürüm için Fabric bulunamadı.");
+            var loaderVersion = loader.GetProperty("loader").GetProperty("version").GetString();
+            var json = await Web.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(version)}/{Uri.EscapeDataString(loaderVersion!)}/profile/json");
+            using var profile = JsonDocument.Parse(json);
+            var id = profile.RootElement.GetProperty("id").GetString()!;
+            var directory = Path.Combine(_gameDirectory, "versions", id);
+            Directory.CreateDirectory(directory);
+            await File.WriteAllTextAsync(Path.Combine(directory, id + ".json"), json);
+            await _launcher.InstallAsync(id);
+            return id;
+        }
+    }
+
+    private string? FindBrowserFabricProfile(string version)
+    {
+        try
+        {
+            var path = Path.Combine(_gameDirectory, "mod-browser-profile.json");
+            if (!File.Exists(path)) return null;
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            var root = doc.RootElement;
+            var id = root.GetProperty("profileId").GetString();
+            return root.GetProperty("minecraftVersion").GetString() == version && id is not null &&
+                File.Exists(Path.Combine(_gameDirectory, "versions", id, id + ".json")) ? id : null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or KeyNotFoundException or UnauthorizedAccessException) { return null; }
     }
 
     private async Task CollectModFilesAsync(string project, string? versionId, string gameVersion, HashSet<string> seen, List<(string Name, byte[] Bytes)> files)
