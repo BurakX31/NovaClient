@@ -796,9 +796,14 @@ public partial class MainWindow : Window
             finally { SetBusy(false); }
             return;
         }
+        if (diagnostics.HasNormalStop && !diagnostics.HasMemoryError && !diagnostics.HasVersionError)
+        {
+            StatusText.Text = $"Minecraft kapanış kaydı bıraktı (kod {exitCode}). Günlükte kesin bir çökme nedeni görünmüyor.";
+            return;
+        }
         var hint = diagnostics.HasMemoryError ? "Bellek yetersiz. RAM ayarını kontrol et."
             : diagnostics.HasVersionError ? "Mod sürümleri uyumsuz olabilir. Seçili Minecraft ve Fabric sürümünü kontrol et."
-            : diagnostics.HasAuthWarning ? "Oturum doğrulanamadı. Microsoft hesabıyla yeniden giriş yapmayı dene."
+            : diagnostics.HasAuthWarning ? "Günlükte oturum uyarısı var. Kapanmanın nedeni olduğu doğrulanamadı."
             : "Kesin neden bulunamadı. logs/latest.log ve varsa crash-reports dosyasını kontrol et.";
         StatusText.Text = $"Minecraft kapandı (kod {exitCode}). {hint}";
     }
