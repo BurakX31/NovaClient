@@ -1,26 +1,125 @@
 <Application x:Class="NovaClient.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Application.Resources>
+    <SolidColorBrush x:Key="Tone07120D" Color="#07120D" />
+    <SolidColorBrush x:Key="Tone080B12" Color="#080B12" />
+    <SolidColorBrush x:Key="Tone080C0F" Color="#080C0F" />
+    <SolidColorBrush x:Key="Tone090D15" Color="#090D15" />
+    <SolidColorBrush x:Key="Tone0A1510" Color="#0A1510" />
+    <SolidColorBrush x:Key="Tone0B1019" Color="#0B1019" />
+    <SolidColorBrush x:Key="Tone101512" Color="#101512" />
+    <SolidColorBrush x:Key="Tone101519" Color="#101519" />
+    <SolidColorBrush x:Key="Tone101714" Color="#101714" />
+    <SolidColorBrush x:Key="Tone101715" Color="#101715" />
+    <SolidColorBrush x:Key="Tone101923" Color="#101923" />
+    <SolidColorBrush x:Key="Tone11171A" Color="#11171A" />
+    <SolidColorBrush x:Key="Tone11171B" Color="#11171B" />
+    <SolidColorBrush x:Key="Tone11191D" Color="#11191D" />
+    <SolidColorBrush x:Key="Tone111A18" Color="#111A18" />
+    <SolidColorBrush x:Key="Tone14211B" Color="#14211B" />
+    <SolidColorBrush x:Key="Tone14231D" Color="#14231D" />
+    <SolidColorBrush x:Key="Tone161B19" Color="#161B19" />
+    <SolidColorBrush x:Key="Tone17221F" Color="#17221F" />
+    <SolidColorBrush x:Key="Tone17231D" Color="#17231D" />
+    <SolidColorBrush x:Key="Tone17251F" Color="#17251F" />
+    <SolidColorBrush x:Key="Tone182A31" Color="#182A31" />
+    <SolidColorBrush x:Key="Tone192D25" Color="#192D25" />
+    <SolidColorBrush x:Key="Tone1A2D25" Color="#1A2D25" />
+    <SolidColorBrush x:Key="Tone1A3028" Color="#1A3028" />
+    <SolidColorBrush x:Key="Tone1C3027" Color="#1C3027" />
+    <SolidColorBrush x:Key="Tone202A38" Color="#202A38" />
+    <SolidColorBrush x:Key="Tone20392D" Color="#20392D" />
+    <SolidColorBrush x:Key="Tone21342D" Color="#21342D" />
+    <SolidColorBrush x:Key="Tone222D30" Color="#222D30" />
+    <SolidColorBrush x:Key="Tone222E31" Color="#222E31" />
+    <SolidColorBrush x:Key="Tone24383B" Color="#24383B" />
+    <SolidColorBrush x:Key="Tone263039" Color="#263039" />
+    <SolidColorBrush x:Key="Tone26312D" Color="#26312D" />
+    <SolidColorBrush x:Key="Tone26342E" Color="#26342E" />
+    <SolidColorBrush x:Key="Tone263842" Color="#263842" />
+    <SolidColorBrush x:Key="Tone263A31" Color="#263A31" />
+    <SolidColorBrush x:Key="Tone263B33" Color="#263B33" />
+    <SolidColorBrush x:Key="Tone28312D" Color="#28312D" />
+    <SolidColorBrush x:Key="Tone2B3938" Color="#2B3938" />
+    <SolidColorBrush x:Key="Tone31473C" Color="#31473C" />
+    <SolidColorBrush x:Key="Tone315241" Color="#315241" />
+    <SolidColorBrush x:Key="Tone344039" Color="#344039" />
+    <SolidColorBrush x:Key="Tone34443C" Color="#34443C" />
+    <SolidColorBrush x:Key="Tone34443E" Color="#34443E" />
+    <SolidColorBrush x:Key="Tone344458" Color="#344458" />
+    <SolidColorBrush x:Key="Tone34473D" Color="#34473D" />
+    <SolidColorBrush x:Key="Tone354451" Color="#354451" />
+    <SolidColorBrush x:Key="Tone35535A" Color="#35535A" />
+    <SolidColorBrush x:Key="Tone365044" Color="#365044" />
+    <SolidColorBrush x:Key="Tone39463F" Color="#39463F" />
+    <SolidColorBrush x:Key="Tone395447" Color="#395447" />
+    <SolidColorBrush x:Key="Tone3A5A5E" Color="#3A5A5E" />
+    <SolidColorBrush x:Key="Tone64716B" Color="#64716B" />
+    <SolidColorBrush x:Key="Tone66977D" Color="#66977D" />
+    <SolidColorBrush x:Key="Tone75847C" Color="#75847C" />
+    <SolidColorBrush x:Key="Tone77827C" Color="#77827C" />
+    <SolidColorBrush x:Key="Tone77847F" Color="#77847F" />
+    <SolidColorBrush x:Key="Tone78847E" Color="#78847E" />
+    <SolidColorBrush x:Key="Tone82918A" Color="#82918A" />
+    <SolidColorBrush x:Key="Tone83908C" Color="#83908C" />
+    <SolidColorBrush x:Key="Tone83CDA4" Color="#83CDA4" />
+    <SolidColorBrush x:Key="Tone84918E" Color="#84918E" />
+    <SolidColorBrush x:Key="Tone85928D" Color="#85928D" />
+    <SolidColorBrush x:Key="Tone8AA99A" Color="#8AA99A" />
+    <SolidColorBrush x:Key="Tone8AD5AA" Color="#8AD5AA" />
+    <SolidColorBrush x:Key="Tone8D9998" Color="#8D9998" />
+    <SolidColorBrush x:Key="Tone8DD8AE" Color="#8DD8AE" />
+    <SolidColorBrush x:Key="Tone8FE4B5" Color="#8FE4B5" />
+    <SolidColorBrush x:Key="Tone91A8FF" Color="#91A8FF" />
+    <SolidColorBrush x:Key="Tone91DDB1" Color="#91DDB1" />
+    <SolidColorBrush x:Key="Tone929F9A" Color="#929F9A" />
+    <SolidColorBrush x:Key="Tone9AA6A5" Color="#9AA6A5" />
+    <SolidColorBrush x:Key="Tone9ABAA8" Color="#9ABAA8" />
+    <SolidColorBrush x:Key="Tone9DDBC0" Color="#9DDBC0" />
+    <SolidColorBrush x:Key="ToneA1AEA8" Color="#A1AEA8" />
+    <SolidColorBrush x:Key="ToneA5B8D8" Color="#A5B8D8" />
+    <SolidColorBrush x:Key="ToneA9EBC7" Color="#A9EBC7" />
+    <SolidColorBrush x:Key="ToneA9F0C9" Color="#A9F0C9" />
+    <SolidColorBrush x:Key="ToneAAF0CB" Color="#AAF0CB" />
+    <SolidColorBrush x:Key="ToneAFC0B7" Color="#AFC0B7" />
+    <SolidColorBrush x:Key="ToneB0BBC9" Color="#B0BBC9" />
+    <SolidColorBrush x:Key="ToneB7F2D2" Color="#B7F2D2" />
+    <SolidColorBrush x:Key="ToneB8F4D1" Color="#B8F4D1" />
+    <SolidColorBrush x:Key="ToneBBC5C1" Color="#BBC5C1" />
+    <SolidColorBrush x:Key="ToneBDD5FF" Color="#BDD5FF" />
+    <SolidColorBrush x:Key="ToneC42B1C" Color="#C42B1C" />
+    <SolidColorBrush x:Key="ToneC5F8D8" Color="#C5F8D8" />
+    <SolidColorBrush x:Key="ToneC6F6DD" Color="#C6F6DD" />
+    <SolidColorBrush x:Key="ToneC8D5CF" Color="#C8D5CF" />
+    <SolidColorBrush x:Key="ToneD1FFE4" Color="#D1FFE4" />
+    <SolidColorBrush x:Key="ToneDCE5E0" Color="#DCE5E0" />
+    <SolidColorBrush x:Key="ToneE1F5EA" Color="#E1F5EA" />
+    <SolidColorBrush x:Key="ToneE5EFEB" Color="#E5EFEB" />
+    <SolidColorBrush x:Key="ToneE7EFEB" Color="#E7EFEB" />
+    <SolidColorBrush x:Key="ToneEDF4F0" Color="#EDF4F0" />
+    <SolidColorBrush x:Key="ToneF0F4F2" Color="#F0F4F2" />
+    <SolidColorBrush x:Key="ToneF2F6F4" Color="#F2F6F4" />
+    <SolidColorBrush x:Key="ToneF3F8F5" Color="#F3F8F5" />
     <Color x:Key="Mint">#B7F2D2</Color>
     <SolidColorBrush x:Key="MintBrush" Color="{StaticResource Mint}" />
     <SolidColorBrush x:Key="PanelBrush" Color="#11161C" />
     <SolidColorBrush x:Key="LineBrush" Color="#263039" />
     <SolidColorBrush x:Key="MutedBrush" Color="#8C999C" />
-    <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#F0F4F2"/><Setter Property="FontFamily" Value="Segoe UI Variable Display"/></Style>
+    <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource ToneF0F4F2}"/><Setter Property="FontFamily" Value="Segoe UI Variable Display"/></Style>
     <Style TargetType="Button">
-      <Setter Property="Foreground" Value="#B7F2D2"/><Setter Property="Background" Value="#101715"/><Setter Property="BorderBrush" Value="#34473D"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="16,11"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="FontFamily" Value="Segoe UI Variable Display"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#17231D"/><Setter TargetName="Surface" Property="BorderBrush" Value="#83CDA4"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="#20392D"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Background" Value="#161B19"/><Setter Property="Foreground" Value="#78847E"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+      <Setter Property="Foreground" Value="{DynamicResource ToneB7F2D2}"/><Setter Property="Background" Value="{DynamicResource Tone101715}"/><Setter Property="BorderBrush" Value="{DynamicResource Tone34473D}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="16,11"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="FontFamily" Value="Segoe UI Variable Display"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource Tone17231D}"/><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Tone83CDA4}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource Tone20392D}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource Tone161B19}"/><Setter Property="Foreground" Value="{DynamicResource Tone78847E}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
-    <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="#E7EFEB"/><Setter Property="Background" Value="#101519"/><Setter Property="Padding" Value="11,9"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="ItemSurface" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemSurface" Property="Background" Value="#1C3027"/><Setter Property="Foreground" Value="#C5F8D8"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemSurface" Property="Background" Value="#20392D"/><Setter Property="Foreground" Value="#C5F8D8"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+    <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource ToneE7EFEB}"/><Setter Property="Background" Value="{DynamicResource Tone101519}"/><Setter Property="Padding" Value="11,9"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="ItemSurface" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemSurface" Property="Background" Value="{DynamicResource Tone1C3027}"/><Setter Property="Foreground" Value="{DynamicResource ToneC5F8D8}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemSurface" Property="Background" Value="{DynamicResource Tone20392D}"/><Setter Property="Foreground" Value="{DynamicResource ToneC5F8D8}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
     <Style TargetType="ComboBox">
-      <Setter Property="Background" Value="#080C0F"/><Setter Property="Foreground" Value="#EDF4F0"/><Setter Property="BorderBrush" Value="#39463F"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,6"/><Setter Property="ItemContainerStyle" Value="{StaticResource {x:Type ComboBoxItem}}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid><Border x:Name="ComboSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5"/><ContentPresenter Margin="10,0,32,0" VerticalAlignment="Center" HorizontalAlignment="Left" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" IsHitTestVisible="False"/><ToggleButton x:Name="DropToggle" Width="30" HorizontalAlignment="Right" Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Background="Transparent" BorderThickness="0"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Grid Background="Transparent"><Path Data="M0,0 L5,5 L10,0" Stroke="#AFC0B7" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></ControlTemplate></ToggleButton.Template></ToggleButton><Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"><Border Background="#080C0F" BorderBrush="#344039" BorderThickness="1" CornerRadius="5" Margin="0,4,0,0"><ScrollViewer MaxHeight="300" SnapsToDevicePixels="True"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer></Border></Popup></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ComboSurface" Property="Background" Value="#101512"/><Setter TargetName="ComboSurface" Property="BorderBrush" Value="#28312D"/><Setter Property="Foreground" Value="#77827C"/></Trigger><Trigger Property="IsDropDownOpen" Value="True"><Setter TargetName="ComboSurface" Property="BorderBrush" Value="#8AD5AA"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+      <Setter Property="Background" Value="{DynamicResource Tone080C0F}"/><Setter Property="Foreground" Value="{DynamicResource ToneEDF4F0}"/><Setter Property="BorderBrush" Value="{DynamicResource Tone39463F}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,6"/><Setter Property="ItemContainerStyle" Value="{StaticResource {x:Type ComboBoxItem}}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid><Border x:Name="ComboSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5"/><ContentPresenter Margin="10,0,32,0" VerticalAlignment="Center" HorizontalAlignment="Left" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" IsHitTestVisible="False"/><ToggleButton x:Name="DropToggle" Width="30" HorizontalAlignment="Right" Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Background="Transparent" BorderThickness="0"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Grid Background="Transparent"><Path Data="M0,0 L5,5 L10,0" Stroke="{DynamicResource ToneAFC0B7}" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></ControlTemplate></ToggleButton.Template></ToggleButton><Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"><Border Background="{DynamicResource Tone080C0F}" BorderBrush="{DynamicResource Tone344039}" BorderThickness="1" CornerRadius="5" Margin="0,4,0,0"><ScrollViewer MaxHeight="300" SnapsToDevicePixels="True"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer></Border></Popup></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ComboSurface" Property="Background" Value="{DynamicResource Tone101512}"/><Setter TargetName="ComboSurface" Property="BorderBrush" Value="{DynamicResource Tone28312D}"/><Setter Property="Foreground" Value="{DynamicResource Tone77827C}"/></Trigger><Trigger Property="IsDropDownOpen" Value="True"><Setter TargetName="ComboSurface" Property="BorderBrush" Value="{DynamicResource Tone8AD5AA}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style x:Key="SidebarButtonStyle" TargetType="Button">
-      <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#9AA6A5"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="12,12"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="NavSurface" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavSurface" Property="Background" Value="#17221F"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="NavSurface" Property="Background" Value="#20392D"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+      <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource Tone9AA6A5}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="12,12"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="NavSurface" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavSurface" Property="Background" Value="{DynamicResource Tone17221F}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="NavSurface" Property="Background" Value="{DynamicResource Tone20392D}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style x:Key="BlackLaunchButtonStyle" TargetType="Button">
-      <Setter Property="Background" Value="#B7F2D2"/><Setter Property="Foreground" Value="#0A1510"/><Setter Property="BorderBrush" Value="#B7F2D2"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="16,11"/><Setter Property="FontWeight" Value="ExtraBold"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="LaunchSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="LaunchSurface" Property="Background" Value="#D1FFE4"/><Setter TargetName="LaunchSurface" Property="BorderBrush" Value="#D1FFE4"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="LaunchSurface" Property="Background" Value="#91DDB1"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="LaunchSurface" Property="Background" Value="#8DD8AE"/><Setter Property="Foreground" Value="#07120D"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+      <Setter Property="Background" Value="{DynamicResource ToneB7F2D2}"/><Setter Property="Foreground" Value="{DynamicResource Tone0A1510}"/><Setter Property="BorderBrush" Value="{DynamicResource ToneB7F2D2}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="16,11"/><Setter Property="FontWeight" Value="ExtraBold"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="LaunchSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="LaunchSurface" Property="Background" Value="{DynamicResource ToneD1FFE4}"/><Setter TargetName="LaunchSurface" Property="BorderBrush" Value="{DynamicResource ToneD1FFE4}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="LaunchSurface" Property="Background" Value="{DynamicResource Tone91DDB1}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="LaunchSurface" Property="Background" Value="{DynamicResource Tone8DD8AE}"/><Setter Property="Foreground" Value="{DynamicResource Tone07120D}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
   </Application.Resources>
 </Application>

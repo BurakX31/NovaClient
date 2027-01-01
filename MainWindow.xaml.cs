@@ -196,6 +196,14 @@ public partial class MainWindow : Window
 
     private void ApplyTheme(string theme)
     {
+        var hue = theme switch { "ice" => 205d, "lavender" => 267d, _ => 153d };
+        var paletteKeys = Application.Current.Resources.Keys.OfType<string>()
+            .Where(key => key.StartsWith("Tone", StringComparison.Ordinal) && key.Length == 10).ToArray();
+        foreach (var key in paletteKeys)
+        {
+            var original = (Color)ColorConverter.ConvertFromString("#" + key.Substring(4))!;
+            Application.Current.Resources[key] = new SolidColorBrush(TintColor(original, hue));
+        }
         var colors = theme switch
         {
             "ice" => ("#A9DBFF", "#172B43", "#111C30", "#161929"),
@@ -209,6 +217,21 @@ public partial class MainWindow : Window
         background.GradientStops.Add(new GradientStop(ParseColor(colors.Item3), .52));
         background.GradientStops.Add(new GradientStop(ParseColor(colors.Item4), 1));
         Resources["HeroBackgroundBrush"] = background;
+    }
+
+    private static Color TintColor(Color color, double hue)
+    {
+        var source = System.Drawing.Color.FromArgb(color.R, color.G, color.B);
+        var saturation = source.GetSaturation();
+        var originalHue = source.GetHue();
+        if (saturation > .35 && (originalHue < 25 || originalHue > 340)) return color;
+        var light = source.GetBrightness();
+        var strength = Math.Max(saturation, light < .35 ? .22 : .04);
+        var chroma = (1 - Math.Abs(2 * light - 1)) * strength;
+        var x = chroma * (1 - Math.Abs(hue / 60 % 2 - 1));
+        var m = light - chroma / 2;
+        var (r, g, b) = hue < 60 ? (chroma, x, 0d) : hue < 120 ? (x, chroma, 0d) : hue < 180 ? (0d, chroma, x) : hue < 240 ? (0d, x, chroma) : hue < 300 ? (x, 0d, chroma) : (chroma, 0d, x);
+        return Color.FromRgb((byte)Math.Clamp((r + m) * 255, 0, 255), (byte)Math.Clamp((g + m) * 255, 0, 255), (byte)Math.Clamp((b + m) * 255, 0, 255));
     }
 
     private void ThemeButton_Click(object sender, RoutedEventArgs e)
@@ -235,7 +258,7 @@ public partial class MainWindow : Window
         HomeNavButton.Background = System.Windows.Media.Brushes.Transparent;
         HomeNavButton.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(154, 166, 165));
         AppearanceNavButton.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(23, 34, 31));
-        AppearanceNavButton.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(183, 242, 210));
+        AppearanceNavButton.SetResourceReference(ForegroundProperty, "AccentBrush");
         StatusText.Text = "Karakter görünüm dosyalarını seçebilirsin.";
     }
 
@@ -814,7 +837,7 @@ public partial class MainWindow : Window
         HomePage.Visibility = Visibility.Visible;
         AppearancePage.Visibility = Visibility.Collapsed;
         HomeNavButton.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(23, 34, 31));
-        HomeNavButton.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(183, 242, 210));
+        HomeNavButton.SetResourceReference(ForegroundProperty, "AccentBrush");
         AppearanceNavButton.Background = System.Windows.Media.Brushes.Transparent;
         AppearanceNavButton.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(154, 166, 165));
         StatusText.Text = VersionBox.SelectedItem is string version ? $"Ana sayfa · {version} seçili" : "Ana sayfa · Sürüm seçebilirsin";
