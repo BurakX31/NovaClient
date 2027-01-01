@@ -10,6 +10,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CmlLib.Core;
 using CmlLib.Core.Auth;
@@ -25,6 +26,7 @@ public partial class MainWindow : Window
     private readonly string _gameDirectory;
     private readonly string _profileStorePath;
     private readonly string _selectedVersionPath;
+    private readonly string _themePath;
     private readonly string _cosmeticsDirectory;
     private readonly string _skinPath;
     private readonly string _capePath;
@@ -65,6 +67,8 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(novaDirectory);
         _profileStorePath = Path.Combine(novaDirectory, "accounts.json");
         _selectedVersionPath = Path.Combine(novaDirectory, "selected-minecraft-version.txt");
+        _themePath = Path.Combine(novaDirectory, "appearance-theme.txt");
+        ApplyTheme(LoadTheme());
         _cosmeticsDirectory = Path.Combine(novaDirectory, "cosmetics");
         Directory.CreateDirectory(_cosmeticsDirectory);
         _skinPath = Path.Combine(_cosmeticsDirectory, "skin.png");
@@ -182,6 +186,45 @@ public partial class MainWindow : Window
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.7";
         StatusText.Text = $"Deneme başarılı · Nova Client {version} butonu çalışıyor.";
         ProgressBar.Value = 0;
+    }
+
+    private string LoadTheme()
+    {
+        try { return File.Exists(_themePath) ? File.ReadAllText(_themePath).Trim() : "mint"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "mint"; }
+    }
+
+    private void ApplyTheme(string theme)
+    {
+        var colors = theme switch
+        {
+            "ice" => ("#A9DBFF", "#172B43", "#111C30", "#161929"),
+            "lavender" => ("#D4B8FF", "#28213F", "#1A192D", "#21182A"),
+            _ => ("#B7F2D2", "#17253A", "#111A2A", "#171623")
+        };
+        static Color ParseColor(string value) => (Color)ColorConverter.ConvertFromString(value)!;
+        Resources["AccentBrush"] = new SolidColorBrush(ParseColor(colors.Item1));
+        var background = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+        background.GradientStops.Add(new GradientStop(ParseColor(colors.Item2), 0));
+        background.GradientStops.Add(new GradientStop(ParseColor(colors.Item3), .52));
+        background.GradientStops.Add(new GradientStop(ParseColor(colors.Item4), 1));
+        Resources["HeroBackgroundBrush"] = background;
+    }
+
+    private void ThemeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (ThemeButton.ContextMenu is not { } menu) return;
+        menu.PlacementTarget = ThemeButton;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private void ThemeChoice_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string theme }) return;
+        ApplyTheme(theme);
+        try { File.WriteAllText(_themePath, theme); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { StatusText.Text = "Tema tercihi kaydedilemedi."; }
     }
 
     private void AppearanceNavButton_Click(object sender, RoutedEventArgs e)
