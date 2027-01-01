@@ -120,7 +120,7 @@
                                     <StackPanel Orientation="Horizontal" Margin="0,23,0,0" VerticalAlignment="Center">
                                         <Button x:Name="LaunchButton" Style="{StaticResource BlackLaunchButtonStyle}" Foreground="#07120D" Background="#B7F2D2" BorderBrush="#B7F2D2" Content="▶   OYUNA GİR" Width="184" Height="48" Click="LaunchButton_Click" />
                                         <Button x:Name="CancelButton" Content="İPTAL" Width="72" Height="40" Margin="8,0,0,0" Padding="8,6" Visibility="Collapsed" Click="CancelButton_Click" />
-                                        <StackPanel Margin="15,0,0,0" VerticalAlignment="Center"><TextBlock Text="OYUN SÜRÜMÜ" Style="{StaticResource LabelStyle}" /><ComboBox x:Name="VersionBox" Width="152" Height="38" Margin="0,5,0,0" IsEditable="False" SelectedIndex="0" SelectionChanged="VersionBox_SelectionChanged" /></StackPanel>
+                                        <StackPanel Margin="15,0,0,0" VerticalAlignment="Center"><TextBlock Text="OYUN SÜRÜMÜ" Style="{StaticResource LabelStyle}" /><ComboBox x:Name="VersionBox" Width="152" Height="38" Margin="0,5,0,0" IsEditable="False" SelectionChanged="VersionBox_SelectionChanged" /></StackPanel>
                                     </StackPanel>
                                 </StackPanel>
                                 <Grid Grid.Column="1" Height="285" Margin="0,0,4,0" ClipToBounds="True">

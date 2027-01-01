@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private static readonly HttpClient Web = CreateHttpClient();
     private readonly string _gameDirectory;
     private readonly string _profileStorePath;
+    private readonly string _selectedVersionPath;
     private readonly string _cosmeticsDirectory;
     private readonly string _skinPath;
     private readonly string _capePath;
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
     private IntPtr _gameIconHandle;
     private CancellationTokenSource? _launchCts;
     private bool _busy;
+    private bool _versionSelectionReady;
 
     private static HttpClient CreateHttpClient()
     {
@@ -62,6 +64,7 @@ public partial class MainWindow : Window
         var novaDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NovaClient");
         Directory.CreateDirectory(novaDirectory);
         _profileStorePath = Path.Combine(novaDirectory, "accounts.json");
+        _selectedVersionPath = Path.Combine(novaDirectory, "selected-minecraft-version.txt");
         _cosmeticsDirectory = Path.Combine(novaDirectory, "cosmetics");
         Directory.CreateDirectory(_cosmeticsDirectory);
         _skinPath = Path.Combine(_cosmeticsDirectory, "skin.png");
@@ -86,11 +89,14 @@ public partial class MainWindow : Window
             var releases = versions.Where(v => v.Type is not null && string.Equals(v.Type, "release", StringComparison.OrdinalIgnoreCase))
                 .Select(v => v.Name).OfType<string>().Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
             VersionBox.ItemsSource = releases;
-            var firstRelease = releases.FirstOrDefault();
-            if (firstRelease is not null)
+            var savedVersion = LoadSelectedVersion();
+            var selectedVersion = releases.FirstOrDefault(version => string.Equals(version, savedVersion, StringComparison.Ordinal)) ?? releases.FirstOrDefault();
+            if (selectedVersion is not null)
             {
-                VersionBox.SelectedIndex = 0;
-                VersionValue.Text = firstRelease;
+                VersionBox.SelectedItem = selectedVersion;
+                VersionValue.Text = selectedVersion;
+                _versionSelectionReady = true;
+                SaveSelectedVersion(selectedVersion);
                 StatusText.Text = $"Hazır · {releases.Count} resmî sürüm bulundu";
             }
             else StatusText.Text = "Sürüm listesi alınamadı. İnternet bağlantını kontrol et.";
@@ -953,10 +959,26 @@ public partial class MainWindow : Window
     {
         if (VersionValue is null || VersionBox.SelectedItem is not string selectedVersion) return;
         VersionValue.Text = selectedVersion;
+        if (_versionSelectionReady) SaveSelectedVersion(selectedVersion);
         if (!_busy)
         {
             var modded = FindInstalledFabricProfile(selectedVersion) is not null;
             StatusText.Text = modded ? $"Hazır · {selectedVersion} · Fabric modları etkin" : $"Hazır · Seçili sürüm {selectedVersion}";
+        }
+    }
+
+    private string? LoadSelectedVersion()
+    {
+        try { return File.Exists(_selectedVersionPath) ? File.ReadAllText(_selectedVersionPath).Trim() : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private void SaveSelectedVersion(string version)
+    {
+        try { File.WriteAllText(_selectedVersionPath, version); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = "Seçilen sürüm kaydedilemedi.";
         }
     }
 
