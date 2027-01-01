@@ -28,10 +28,12 @@ internal sealed class GameLaunchDiagnostics
     internal bool HasAuthWarning => _hints.ContainsKey("auth");
     internal bool HasMemoryError => _hints.ContainsKey("memory");
     internal bool HasVersionError => _hints.ContainsKey("version");
+    internal bool HasNormalStop => _hints.ContainsKey("stopped");
 
     internal void Observe(string? line)
     {
         if (string.IsNullOrWhiteSpace(line)) return;
+        if (line.Contains("[Render thread/INFO]: Stopping!", StringComparison.Ordinal)) _hints.TryAdd("stopped", 0);
         if (line.Contains("requires", StringComparison.OrdinalIgnoreCase) &&
             line.Contains("which is missing", StringComparison.OrdinalIgnoreCase))
         {
