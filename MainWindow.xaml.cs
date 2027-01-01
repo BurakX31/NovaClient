@@ -252,6 +252,8 @@ public partial class MainWindow : Window
 
     private void AppearanceNavButton_Click(object sender, RoutedEventArgs e)
     {
+        ModsPage.Visibility = Visibility.Collapsed;
+        ModsNavButton.Background = Brushes.Transparent;
         BreadcrumbText.Text = "NOVA  /  Skin ve pelerin";
         HomePage.Visibility = Visibility.Collapsed;
         AppearancePage.Visibility = Visibility.Visible;
@@ -833,6 +835,8 @@ public partial class MainWindow : Window
 
     private void HomeNavButton_Click(object sender, RoutedEventArgs e)
     {
+        ModsPage.Visibility = Visibility.Collapsed;
+        ModsNavButton.Background = Brushes.Transparent;
         BreadcrumbText.Text = "NOVA  /  Ana sayfa";
         HomePage.Visibility = Visibility.Visible;
         AppearancePage.Visibility = Visibility.Collapsed;
@@ -845,6 +849,8 @@ public partial class MainWindow : Window
 
     private void VersionsNavButton_Click(object sender, RoutedEventArgs e)
     {
+        ModsPage.Visibility = Visibility.Collapsed;
+        ModsNavButton.Background = Brushes.Transparent;
         HomePage.Visibility = Visibility.Visible;
         AppearancePage.Visibility = Visibility.Collapsed;
         BreadcrumbText.Text = "NOVA  /  Sürümler";
