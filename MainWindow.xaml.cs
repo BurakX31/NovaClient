@@ -706,8 +706,14 @@ public partial class MainWindow : Window
                 if (args.TotalBytes > 0) ProgressBar.Value = args.ToRatio() * 100d;
             });
             var process = await _launcher.InstallAndBuildProcessAsync(launchVersion, options, fileProgress, byteProgress, _launchCts.Token);
+            var diagnostics = new GameLaunchDiagnostics(_gameDirectory);
+            process.StartInfo.UseShellExecute = false;
+            process.StartInfo.RedirectStandardOutput = true;
+            process.StartInfo.RedirectStandardError = true;
+            process.OutputDataReceived += (_, args) => diagnostics.Observe(args.Data);
+            process.ErrorDataReceived += (_, args) => diagnostics.Observe(args.Data);
             process.EnableRaisingEvents = true;
-            process.Exited += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
+            process.Exited += (_, _) => Dispatcher.BeginInvoke(new Action(async () =>
             {
                 if (!ReferenceEquals(_gameProcess, process)) return;
                 _gameProcess = null;
@@ -717,11 +723,28 @@ public partial class MainWindow : Window
                 if (!_busy)
                 {
                     LaunchButton.Content = "▶   OYUNA GİR";
-                    StatusText.Text = "Minecraft kapandı.";
+                    var exitCode = process.ExitCode;
+                    if (exitCode == 0) StatusText.Text = "Minecraft kapandı.";
+                    else
+                    {
+                        SetBusy(true, "Minecraft kayıtları inceleniyor…");
+                        try
+                        {
+                            await Task.Run(() => process.WaitForExit());
+                            await HandleGameFailureAsync(diagnostics, version, exitCode);
+                        }
+                        finally { SetBusy(false); }
+                    }
                 }
             }));
-            process.Start();
             _gameProcess = process;
+            try
+            {
+                process.Start();
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+            }
+            catch { _gameProcess = null; throw; }
             _ = MaintainDiscordPresenceAsync(process, version, _session.Username ?? "Oyuncu");
             _ = ApplyNovaIconToGameAsync(process);
             StatusText.Text = $"Minecraft {version} başlatıldı. Keyifli oyunlar!";
@@ -735,6 +758,49 @@ public partial class MainWindow : Window
             _launchCts = null;
             SetBusy(false);
         }
+    }
+
+    private async Task HandleGameFailureAsync(GameLaunchDiagnostics diagnostics, string version, int exitCode)
+    {
+        diagnostics.ReadFreshLog();
+        var missing = diagnostics.Missing;
+        if (missing.Length > 0)
+        {
+            SetBusy(true, "Eksik Fabric bağımlılıkları kontrol ediliyor…");
+            var installed = new List<string>();
+            try
+            {
+                var mods = Path.Combine(_gameDirectory, "mods");
+                Directory.CreateDirectory(mods);
+                foreach (var id in missing)
+                {
+                    var file = await DownloadModrinthFileAsync(GameLaunchDiagnostics.Dependencies[id], version);
+                    if (Path.GetFileName(file.Name) != file.Name || !file.Name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("Geçersiz mod dosyası adı.");
+                    var destination = Path.Combine(mods, file.Name);
+                    if (!File.Exists(destination))
+                    {
+                        using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write);
+                        await output.WriteAsync(file.Bytes);
+                        installed.Add(id);
+                    }
+                }
+                StatusText.Text = installed.Count > 0
+                    ? $"Eksik bağımlılıklar kuruldu ({string.Join(", ", installed)}). Oyuna tekrar gir."
+                    : $"Eksik bağımlılık zaten mevcut görünüyor. Mod sürümlerini kontrol et. Çıkış kodu {exitCode}.";
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = $"Bağımlılık onarımı tamamlanamadı · {FriendlyError(ex)}";
+            }
+            finally { SetBusy(false); }
+            return;
+        }
+        var hint = diagnostics.HasMemoryError ? "Bellek yetersiz. RAM ayarını kontrol et."
+            : diagnostics.HasVersionError ? "Mod sürümleri uyumsuz olabilir. Seçili Minecraft ve Fabric sürümünü kontrol et."
+            : diagnostics.HasAuthWarning ? "Oturum doğrulanamadı. Microsoft hesabıyla yeniden giriş yapmayı dene."
+            : "Kesin neden bulunamadı. logs/latest.log ve varsa crash-reports dosyasını kontrol et.";
+        StatusText.Text = $"Minecraft kapandı (kod {exitCode}). {hint}";
     }
 
     private async Task MaintainDiscordPresenceAsync(System.Diagnostics.Process gameProcess, string version, string playerName)
