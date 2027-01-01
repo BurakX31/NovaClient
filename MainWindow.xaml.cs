@@ -904,8 +904,10 @@ public partial class MainWindow : Window
         foreach (var oldMenuMod in Directory.EnumerateFiles(modDir, "*.jar")
                      .Where(file => Path.GetFileName(file).StartsWith("juxtui", StringComparison.OrdinalIgnoreCase)))
             File.Delete(oldMenuMod);
+        var excludedMods = LoadExcludedMods();
         foreach (var file in downloads)
         {
+            if (excludedMods.Contains(file.Name)) continue;
             var modPath = Path.Combine(modDir, file.Name);
             if (File.Exists(modPath))
                 File.SetAttributes(modPath, File.GetAttributes(modPath) & ~FileAttributes.Hidden);
@@ -935,8 +937,9 @@ public partial class MainWindow : Window
             if (!string.Equals(root.GetProperty("minecraftVersion").GetString(), minecraftVersion, StringComparison.OrdinalIgnoreCase)) return null;
             var mods = Path.Combine(_gameDirectory, "mods");
             var files = root.GetProperty("files").EnumerateArray().Select(file => file.GetString()!).ToArray();
+            var excludedMods = LoadExcludedMods();
             foreach (var file in files)
-                if (!File.Exists(Path.Combine(mods, file))) return null;
+                if (!excludedMods.Contains(file) && !File.Exists(Path.Combine(mods, file))) return null;
             if (IsNovaScreenVersion(minecraftVersion) &&
                 !files.Any(IsYaclModFile)) return null;
             if (IsOfflineSkinsSupportedVersion(minecraftVersion) &&
@@ -944,7 +947,7 @@ public partial class MainWindow : Window
             var profileId = root.GetProperty("profileId").GetString();
             return profileId is not null && File.Exists(Path.Combine(_gameDirectory, "versions", profileId, profileId + ".json")) ? profileId : null;
         }
-        catch (Exception ex) when (ex is JsonException or IOException or KeyNotFoundException) { return null; }
+        catch (Exception ex) when (ex is JsonException or IOException or KeyNotFoundException or UnauthorizedAccessException) { return null; }
 
     }
 

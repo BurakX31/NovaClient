@@ -18,6 +18,7 @@ public partial class MainWindow
         public string Name { get; init; } = "";
         public string Description { get; init; } = "";
         public string ProjectId { get; init; } = "";
+        public string FileName { get; init; } = "";
         public ImageSource? Icon { get; set; }
     }
 
@@ -37,6 +38,7 @@ public partial class MainWindow
         AppearanceNavButton.Background = Brushes.Transparent;
         ModsNavButton.SetResourceReference(BackgroundProperty, "Tone17251F");
         ModsVersionText.Text = $"Fabric · Minecraft {VersionBox.SelectedItem ?? "seçilmedi"}";
+        ShowDiscoverMods();
         await RefreshInstalledModsAsync();
         if (ModResultsList.ItemsSource is null) await SearchModsAsync(false);
     }
@@ -102,13 +104,63 @@ public partial class MainWindow
                 }
             }
             catch (Exception ex) when (ex is IOException or JsonException or InvalidDataException or UnauthorizedAccessException) { }
-            cards.Add(new ModCard { Name = name, Description = description, Icon = icon });
+            cards.Add(new ModCard { Name = name, Description = description, Icon = icon, FileName = Path.GetFileName(path) });
         }
         InstalledModsList.ItemsSource = cards.Count > 0 ? cards : new[] { new ModCard { Name = "Henüz yüklü mod yok." } };
         return Task.CompletedTask;
     }
 
     private async void RefreshMods_Click(object sender, RoutedEventArgs e) => await RefreshInstalledModsAsync();
+    private void DiscoverTab_Click(object sender, RoutedEventArgs e)
+        => ShowDiscoverMods();
+
+    private void ShowDiscoverMods()
+    {
+        DiscoverModsPanel.Visibility = Visibility.Visible;
+        InstalledModsPanel.Visibility = Visibility.Collapsed;
+        DiscoverTabButton.SetResourceReference(BackgroundProperty, "AccentBrush");
+        DiscoverTabButton.Foreground = Brushes.Black;
+        InstalledTabButton.ClearValue(BackgroundProperty);
+        InstalledTabButton.ClearValue(ForegroundProperty);
+    }
+    private async void InstalledTab_Click(object sender, RoutedEventArgs e)
+    {
+        DiscoverModsPanel.Visibility = Visibility.Collapsed;
+        InstalledModsPanel.Visibility = Visibility.Visible;
+        InstalledTabButton.SetResourceReference(BackgroundProperty, "AccentBrush");
+        InstalledTabButton.Foreground = Brushes.Black;
+        DiscoverTabButton.ClearValue(BackgroundProperty);
+        DiscoverTabButton.ClearValue(ForegroundProperty);
+        await RefreshInstalledModsAsync();
+    }
+
+    private string ExcludedModsPath => Path.Combine(_gameDirectory, "excluded-mods.json");
+    private HashSet<string> LoadExcludedMods()
+    {
+        if (!File.Exists(ExcludedModsPath)) return new(StringComparer.OrdinalIgnoreCase);
+        return new HashSet<string>(JsonSerializer.Deserialize<string[]>(File.ReadAllText(ExcludedModsPath)) ?? [], StringComparer.OrdinalIgnoreCase);
+    }
+    private void SaveExcludedMods(HashSet<string> names) =>
+        File.WriteAllText(ExcludedModsPath, JsonSerializer.Serialize(names));
+
+    private async void RemoveInstalledMod_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ModCard card } || string.IsNullOrEmpty(card.FileName)) return;
+        try
+        {
+            var excluded = LoadExcludedMods();
+            var source = Path.Combine(_gameDirectory, "mods", card.FileName);
+            var backup = Path.Combine(_gameDirectory, "removed-mods");
+            Directory.CreateDirectory(backup);
+            File.Move(source, Path.Combine(backup, Guid.NewGuid().ToString("N") + "-" + card.FileName));
+            excluded.Add(card.FileName);
+            SaveExcludedMods(excluded);
+            await RefreshInstalledModsAsync();
+            InstalledModStatus.Text = $"{card.Name} kaldırıldı. Dosya removed-mods klasöründe saklanıyor.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        { InstalledModStatus.Text = "Mod kaldırılamadı. Minecraft açıksa önce kapat. " + FriendlyError(ex); }
+    }
     private async void SearchMods_Click(object sender, RoutedEventArgs e) => await SearchModsAsync(false);
     private async void MoreMods_Click(object sender, RoutedEventArgs e) => await SearchModsAsync(true);
     private async void ModSearchBox_KeyDown(object sender, KeyEventArgs e)
@@ -173,11 +225,14 @@ public partial class MainWindow
             var profileId = await EnsureBrowserFabricProfileAsync(version);
             var dir = Path.Combine(_gameDirectory, "mods");
             Directory.CreateDirectory(dir);
+            var excluded = LoadExcludedMods();
             foreach (var file in files)
             {
+                excluded.Remove(file.Name);
                 var destination = Path.Combine(dir, file.Name);
                 if (!File.Exists(destination)) await File.WriteAllBytesAsync(destination, file.Bytes);
             }
+            SaveExcludedMods(excluded);
             await File.WriteAllTextAsync(Path.Combine(_gameDirectory, "mod-browser-profile.json"),
                 JsonSerializer.Serialize(new { minecraftVersion = version, profileId }));
             await RefreshInstalledModsAsync();
