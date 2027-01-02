@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+    paths:
+      - '**/*.cs'
+      - '**/*.xaml'
+      - 'NovaClient.csproj'
+      - 'Assets/**'
+      - '.github/workflows/release.yml'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -64,4 +70,9 @@ jobs:
           RELEASE_VERSION: ${{ steps.resolve.outputs.version }}
         shell: pwsh
         run: |
+          gh release view "v$env:RELEASE_VERSION" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release v$env:RELEASE_VERSION already exists."
+            exit 0
+          }
           gh release create "v$env:RELEASE_VERSION" "publish/NovaClient.exe#Nova Client for Windows" --title "Nova Client $env:RELEASE_VERSION" --notes "Nova Client automatic update release."
