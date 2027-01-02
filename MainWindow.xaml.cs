@@ -75,6 +75,13 @@ public partial class MainWindow : Window
         _capePath = Path.Combine(_cosmeticsDirectory, "cape.png");
         _gameDirectory = Path.Combine(novaDirectory, "game");
         Directory.CreateDirectory(_gameDirectory);
+        try
+        {
+            var ramPath = Path.Combine(_gameDirectory, "nova-ram.txt");
+            if (File.Exists(ramPath) && int.TryParse(File.ReadAllText(ramPath), out var ram))
+                RamSlider.Value = Math.Clamp(ram, (int)RamSlider.Minimum, (int)RamSlider.Maximum);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         LoadCosmetics();
         UnhideMods();
         var path = new MinecraftPath(_gameDirectory);
@@ -252,6 +259,7 @@ public partial class MainWindow : Window
 
     private void AppearanceNavButton_Click(object sender, RoutedEventArgs e)
     {
+        CloseToolsPage();
         ModsPage.Visibility = Visibility.Collapsed;
         ModsNavButton.Background = Brushes.Transparent;
         BreadcrumbText.Text = "NOVA  /  Skin ve pelerin";
@@ -906,6 +914,7 @@ public partial class MainWindow : Window
 
     private void HomeNavButton_Click(object sender, RoutedEventArgs e)
     {
+        CloseToolsPage();
         ModsPage.Visibility = Visibility.Collapsed;
         ModsNavButton.Background = Brushes.Transparent;
         BreadcrumbText.Text = "NOVA  /  Ana sayfa";
@@ -920,6 +929,7 @@ public partial class MainWindow : Window
 
     private void VersionsNavButton_Click(object sender, RoutedEventArgs e)
     {
+        CloseToolsPage();
         ModsPage.Visibility = Visibility.Collapsed;
         ModsNavButton.Background = Brushes.Transparent;
         HomePage.Visibility = Visibility.Visible;
@@ -1099,6 +1109,11 @@ public partial class MainWindow : Window
     private void RamSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (RamValue is not null) RamValue.Text = $"{(int)e.NewValue} GB";
+        if (IsLoaded && _gameDirectory is not null)
+        {
+            try { File.WriteAllText(Path.Combine(_gameDirectory, "nova-ram.txt"), ((int)e.NewValue).ToString()); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
     }
 
     private void VersionBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
