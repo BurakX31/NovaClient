@@ -85,6 +85,7 @@
                         <StackPanel Orientation="Horizontal"><TextBlock Text="✦" Foreground="{DynamicResource Tone9AA6A5}" FontSize="15" Width="28" /><TextBlock Text="Skin ve pelerin" Foreground="{DynamicResource ToneBBC5C1}" FontSize="12" VerticalAlignment="Center" /></StackPanel>
                     </Button>
                     <Button x:Name="ModsNavButton" Style="{StaticResource SidebarButtonStyle}" Margin="0,0,0,5" Click="ModsNavButton_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="▦" Foreground="{DynamicResource AccentBrush}" FontSize="16" Width="28" /><TextBlock Text="Modlar" Foreground="{DynamicResource ToneBBC5C1}" FontSize="12" VerticalAlignment="Center" /></StackPanel></Button>
+                    <Button x:Name="ToolsNavButton" Style="{StaticResource SidebarButtonStyle}" Margin="0,0,0,5" Click="ToolsNavButton_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="◇" Foreground="{DynamicResource AccentBrush}" FontSize="17" Width="28" /><TextBlock Text="Nova araçları" Foreground="{DynamicResource ToneBBC5C1}" FontSize="12" VerticalAlignment="Center" /></StackPanel></Button>
                     <Button x:Name="ThemeButton" Style="{StaticResource SidebarButtonStyle}" Margin="0,0,0,5" Click="ThemeButton_Click">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="◐" Foreground="{DynamicResource AccentBrush}" FontSize="16" Width="28" /><TextBlock Text="Görünüm teması" Foreground="{DynamicResource ToneBBC5C1}" FontSize="12" VerticalAlignment="Center" /></StackPanel>
                         <Button.ContextMenu>
@@ -177,6 +178,25 @@
                     </StackPanel>
                 </ScrollViewer>
 
+                <ScrollViewer x:Name="ToolsPage" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                    <StackPanel Margin="0,18,0,12">
+                        <Border Background="{DynamicResource HeroBackgroundBrush}" CornerRadius="20" Padding="26" Margin="0,0,0,18">
+                            <StackPanel><TextBlock Text="NOVA  /  ARAÇ KUTUSU" Foreground="{DynamicResource AccentBrush}" FontFamily="Consolas" FontSize="10" /><TextBlock Text="Nova araçları" FontSize="34" FontWeight="Bold" Margin="0,8,0,5" /><TextBlock Text="Kurulumunu kontrol et, dosyalarını yedekle ve oyun ayarlarını düzenle." Foreground="{DynamicResource ToneB0BBC9}" TextWrapping="Wrap" /></StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12"><StackPanel>
+                            <TextBlock Text="Kurulum durumu" FontSize="19" FontWeight="Bold" /><TextBlock x:Name="ToolsSummary" Text="Kontrol etmek için aşağıdaki düğmeye bas." Foreground="{DynamicResource ToneB0BBC9}" TextWrapping="Wrap" Margin="0,8,0,13" />
+                            <StackPanel Orientation="Horizontal"><Button Content="KONTROL ET" Click="InspectGame_Click" /><Button Content="OYUN DOSYALARINI TAMAMLA" Margin="8,0,0,0" Click="RepairGame_Click" /></StackPanel>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12"><StackPanel>
+                            <TextBlock Text="Bellek profilleri" FontSize="19" FontWeight="Bold" /><TextBlock Text="Oyun için ayrılacak belleği hızlıca seç." Foreground="{DynamicResource ToneB0BBC9}" Margin="0,8,0,13" />
+                            <StackPanel Orientation="Horizontal"><Button Content="HAFİF · 2 GB" Tag="2" Click="RamPreset_Click" /><Button Content="DENGELİ · 4 GB" Tag="4" Margin="8,0,0,0" Click="RamPreset_Click" /><Button Content="MODLU · 6 GB" Tag="6" Margin="8,0,0,0" Click="RamPreset_Click" /><Button Content="AĞIR · 8 GB" Tag="8" Margin="8,0,0,0" Click="RamPreset_Click" /></StackPanel>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource CardStyle}"><StackPanel>
+                            <TextBlock Text="Dosyalar ve kayıtlar" FontSize="19" FontWeight="Bold" /><TextBlock Text="Modlarını ZIP olarak sakla veya son oyun kaydını aç." Foreground="{DynamicResource ToneB0BBC9}" Margin="0,8,0,13" />
+                            <StackPanel Orientation="Horizontal"><Button Content="MODLARI YEDEKLE" Click="BackupMods_Click" /><Button Content="SON LOGU AÇ" Margin="8,0,0,0" Click="OpenLog_Click" /></StackPanel>
+                        </StackPanel></Border>
+                    </StackPanel>
+                </ScrollViewer>
                 <ScrollViewer x:Name="ModsPage" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
                     <StackPanel Margin="0,18,0,12">
                         <Border Background="{DynamicResource HeroBackgroundBrush}" CornerRadius="20" Padding="26" Margin="0,0,0,16"><StackPanel><TextBlock Text="NOVA  /  MODRINTH" Foreground="{DynamicResource AccentBrush}" FontFamily="Consolas" FontSize="10" /><TextBlock Text="Mod merkezi" FontSize="34" FontWeight="Bold" Margin="0,8,0,5" /><TextBlock x:Name="ModsVersionText" Foreground="{DynamicResource ToneB0BBC9}" FontSize="12" /></StackPanel></Border>
