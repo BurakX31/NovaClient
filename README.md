@@ -14,13 +14,21 @@ Windows'ta .NET 8 SDK kurulu olmalı. `NovaClient.csproj` dosyasını Visual Stu
 - RAM miktarını seçtirir ve indirme ilerlemesini gösterir.
 - Microsoft girişi olmadan çevrimdışı/tek oyunculu başlatmayı destekler.
 - Birden fazla yerel çevrimdışı oyuncu profili ekleyip seçebilir. Bu profiller Microsoft hesabı değildir; yalnızca çevrimdışı oyun ve çevrimdışı moda izin veren sunucular içindir.
-- Sol menüden sürüm seçimini açar; artık ayrı bir Modlar menüsü göstermez.
+- Sol menüden sürüm seçimini, mod merkezini, görünüm ayarlarını ve Nova araçlarını açar.
 - İsteğe bağlı Fabric modlarını ve çevrimdışı görünüm desteği için gereken bileşenleri kurar.
 - Mod dosyalarını Modrinth üzerinden indirir ve SHA-512 ile doğrular.
 - Yerel Profil Ekle penceresi, çevrimdışı profilleri cihazda saklar. Microsoft hesabı ile giriş ayrı düğmeden yapılır.
 - Başlangıçta NovaClient GitHub Releases deposunda daha yeni sürüm olup olmadığını kontrol eder; yayınlanan tek dosyalık Windows paketi indirilir, SHA-256 ile doğrulanır ve uygulama yeniden açılarak güncellenir.
 
 **Oyunu Başlat** düğmesine basman yeterli; ilk açılışta gerekli dosyalar indirilir.
+
+## Nova araçları
+
+Sol menüdeki Nova araçları seçili sürümün kurulum durumunu gösterir, oyun dosyalarının kurulumunu tamamlar, modları ZIP olarak yedekler ve son oyun kaydını açar. RAM profilleri seçilebilir ve bellek ayarı sonraki açılış için saklanır.
+
+## Tanıtım sitesi
+
+Statik site `website/` klasöründedir. GitHub Pages yayın adımları için [site rehberine](website/README.md) bak.
 
 ## Yeni sürüm yayınlama
 
