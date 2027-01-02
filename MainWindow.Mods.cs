@@ -30,6 +30,7 @@ public partial class MainWindow
 
     private async void ModsNavButton_Click(object sender, RoutedEventArgs e)
     {
+        CloseToolsPage();
         HomePage.Visibility = Visibility.Collapsed;
         AppearancePage.Visibility = Visibility.Collapsed;
         ModsPage.Visibility = Visibility.Visible;
