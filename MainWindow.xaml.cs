@@ -18,7 +18,7 @@ using CmlLib.Core.Auth.Microsoft;
 using CmlLib.Core.Installers;
 using CmlLib.Core.ProcessBuilder;
 
-namespace NovaClient;
+namespace NovaLauncher;
 
 public partial class MainWindow : Window
 {
@@ -47,7 +47,7 @@ public partial class MainWindow : Window
     private static HttpClient CreateHttpClient()
     {
         var client = new HttpClient();
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("NovaClient/0.2 (Minecraft launcher)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("NovaLauncher/0.2 (Minecraft launcher)");
         return client;
     }
 
@@ -60,10 +60,14 @@ public partial class MainWindow : Window
     public MainWindow(string updateOwner, string updateRepository)
     {
         InitializeComponent();
-        ClientVersionText.Text = $"NOVA CLIENT · {Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "?"}";
+        ClientVersionText.Text = $"NOVA LAUNCHER · {Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "?"}";
         _updateOwner = updateOwner;
         _updateRepository = updateRepository;
-        var novaDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NovaClient");
+        var novaDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NovaLauncher");
+        // Keep existing installations and their worlds in place.
+        var legacyDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NovaClient");
+        if (!Directory.Exists(novaDirectory) && Directory.Exists(legacyDirectory))
+            novaDirectory = legacyDirectory;
         Directory.CreateDirectory(novaDirectory);
         _profileStorePath = Path.Combine(novaDirectory, "accounts.json");
         _selectedVersionPath = Path.Combine(novaDirectory, "selected-minecraft-version.txt");
@@ -115,11 +119,11 @@ public partial class MainWindow : Window
         catch (Exception ex) { StatusText.Text = "Sürümler yüklenemedi: " + FriendlyError(ex); }
         finally { SetBusy(false); }
 
-        SetBusy(true, "Nova Client güncellemeleri kontrol ediliyor…");
+        SetBusy(true, "Nova Launcher güncellemeleri kontrol ediliyor…");
         var updating = await UpdateService.CheckAndStartAsync(_updateOwner, _updateRepository, ShowUpdateProgress);
         if (updating)
         {
-            StatusText.Text = "Güncelleme uygulanıyor; Nova Client birazdan yeniden açılacak…";
+            StatusText.Text = "Güncelleme uygulanıyor; Nova Launcher birazdan yeniden açılacak…";
             Application.Current.Shutdown();
             return;
         }
@@ -191,7 +195,7 @@ public partial class MainWindow : Window
     private void DemoButton_Click(object sender, RoutedEventArgs e)
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.2.7";
-        StatusText.Text = $"Deneme başarılı · Nova Client {version} butonu çalışıyor.";
+        StatusText.Text = $"Deneme başarılı · Nova Launcher {version} butonu çalışıyor.";
         ProgressBar.Value = 0;
     }
 
@@ -408,7 +412,7 @@ public partial class MainWindow : Window
         if (VersionBox.SelectedItem is not string version || !IsOfflineSkinsSupportedVersion(version))
             return $"{kind} kaydedildi. Otomatik görünmesi için desteklenen Fabric sürümlerinden birini seç (1.21.6–1.21.11 veya 26.1–26.3).";
         if (_gameProcess is { HasExited: false }) return $"{kind} kaydedildi. Minecraft'ı kapatıp yeniden açınca otomatik uygulanacak.";
-        return $"{kind} seçili profil için kaydedildi; Nova'nın Fabric sürümünde otomatik uygulanacak.";
+        return $"{kind} seçili profil için kaydedildi. Oyunda görünmesi için uyumlu OfflineSkins Reloaded Fabric modu gerekir.";
     }
 
     private string? GetActivePlayerName()
@@ -563,7 +567,7 @@ public partial class MainWindow : Window
     {
         var dialog = new Window
         {
-            Owner = this, Title = "Nova Client · Yerel profiller", Width = 450, Height = 470,
+            Owner = this, Title = "Nova Launcher · Yerel profiller", Width = 450, Height = 470,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize,
             Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(8, 12, 15)),
             Foreground = System.Windows.Media.Brushes.White
@@ -640,7 +644,7 @@ public partial class MainWindow : Window
         {
             var name = input.Text.Trim();
             if (!IsValidProfileName(name)) { MessageBox.Show(dialog, "Profil adı 3–16 karakter olmalı; yalnızca A–Z, 0–9 ve _ kullanılabilir.", "Geçersiz profil adı", MessageBoxButton.OK, MessageBoxImage.Information); return; }
-            if (_offlineProfiles.Contains(name, StringComparer.OrdinalIgnoreCase)) { MessageBox.Show(dialog, "Bu profil zaten listede.", "Nova Client", MessageBoxButton.OK, MessageBoxImage.Information); RenderProfiles(); return; }
+            if (_offlineProfiles.Contains(name, StringComparer.OrdinalIgnoreCase)) { MessageBox.Show(dialog, "Bu profil zaten listede.", "Nova Launcher", MessageBoxButton.OK, MessageBoxImage.Information); RenderProfiles(); return; }
             _offlineProfiles.Add(name);
             RenderProfiles();
             input.Clear();
@@ -680,7 +684,7 @@ public partial class MainWindow : Window
 
         if (_session is null)
         {
-            MessageBox.Show(this, "Henüz seçili bir hesap veya profil yok. Devam etmek için profil ekle ya da kayıtlı bir profil seç.", "Nova Client · Profil gerekli", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Henüz seçili bir hesap veya profil yok. Devam etmek için profil ekle ya da kayıtlı bir profil seç.", "Nova Launcher · Profil gerekli", MessageBoxButton.OK, MessageBoxImage.Information);
             ShowOfflineProfileManager();
             if (_session is null) return;
         }
@@ -690,15 +694,9 @@ public partial class MainWindow : Window
         ProgressBar.Value = 0;
         try
         {
-            CleanupOrphanedManagedMods(version);
             var installedFabricProfile = FindInstalledFabricProfile(version);
-            if (installedFabricProfile is null && IsNovaScreenVersion(version))
-            {
-                StatusText.Text = $"Nova ekranı ilk kez hazırlanıyor · Minecraft {version} için modlar indiriliyor…";
-                await InstallNovaModsCoreAsync(version);
-                installedFabricProfile = FindInstalledFabricProfile(version);
-            }
             var launchVersion = FindBrowserFabricProfile(version) ?? installedFabricProfile ?? version;
+            RetireLegacyHud();
             SyncOfflineSkinForActiveProfile();
             SyncOfflineCapeForActiveProfile();
             var options = new MLaunchOption { Session = _session, MaximumRamMb = (int)RamSlider.Value * 1024 };
@@ -874,7 +872,7 @@ public partial class MainWindow : Window
             var iconPath = Path.Combine(Path.GetDirectoryName(_gameDirectory)!, "nova.ico");
             if (!File.Exists(iconPath))
             {
-                using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("NovaClient.Assets.nova.ico");
+                using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("NovaLauncher.Assets.nova.ico");
                 if (resource is null) return;
                 await using var output = File.Create(iconPath);
                 await resource.CopyToAsync(output);
@@ -943,70 +941,6 @@ public partial class MainWindow : Window
         VersionBox.Focus();
     }
 
-    private static bool IsNovaScreenVersion(string version) =>
-        version.StartsWith("1.21.", StringComparison.OrdinalIgnoreCase) ||
-        version is "1.21" or "26.1" or "26.1.1" or "26.1.2" or "26.2" or "26.3";
-
-    private async Task InstallNovaModsCoreAsync(string minecraftVersion)
-    {
-        var loadersJson = await Web.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(minecraftVersion)}");
-        using var loadersDoc = JsonDocument.Parse(loadersJson);
-        var stableLoader = loadersDoc.RootElement.EnumerateArray()
-            .FirstOrDefault(item => item.TryGetProperty("loader", out var loader) && loader.TryGetProperty("stable", out var stable) && stable.GetBoolean());
-        if (stableLoader.ValueKind == JsonValueKind.Undefined)
-            throw new InvalidOperationException($"Fabric, Minecraft {minecraftVersion} için uyumlu bir sürüm vermedi.");
-        var loaderVersion = stableLoader.GetProperty("loader").GetProperty("version").GetString();
-        var profileJson = await Web.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(minecraftVersion)}/{Uri.EscapeDataString(loaderVersion!)}/profile/json");
-        using var profileDoc = JsonDocument.Parse(profileJson);
-        var profileId = profileDoc.RootElement.GetProperty("id").GetString()!;
-
-        var downloads = new List<(string Name, byte[] Bytes)>();
-        // YACL is also required by some third-party Fabric mods (for example Health Indicators).
-        // Keep it in Nova's managed set so cleanup never removes a manually supplied copy without
-        // replacing it with the matching version for the selected Minecraft version.
-        var modSlugs = new List<string> { "fabric-api", "collective", "simple-menu", "yacl" };
-        if (IsOfflineSkinsSupportedVersion(minecraftVersion))
-            modSlugs.AddRange(new[] { "offlineskins-reloaded", "placeholder-api", "modmenu" });
-        foreach (var slug in modSlugs)
-        {
-            downloads.Add(await DownloadModrinthFileAsync(slug, minecraftVersion));
-            StatusText.Text = $"Nova kurulumu · {slug} indiriliyor · {downloads.Count}/{modSlugs.Count}";
-        }
-        var modDir = Path.Combine(_gameDirectory, "mods");
-        Directory.CreateDirectory(modDir);
-        var currentModNames = downloads.Select(file => file.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var managedPrefixes = new[] { "fabric-api-", "keycps-", "collective-", "simplemenu-", "simple-menu-", "chat_heads-", "chat-heads-", "nova-gameplay-", "offlineskins-", "offline-skins-", "offlineskins-reloaded-", "yet_another_config_lib_v3-", "yacl-", "placeholder-api-", "modmenu-" };
-        foreach (var oldMod in Directory.EnumerateFiles(modDir, "*.jar"))
-        {
-            var oldName = Path.GetFileName(oldMod);
-            if (!currentModNames.Contains(oldName) && managedPrefixes.Any(prefix => oldName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
-                File.Delete(oldMod);
-        }
-        foreach (var oldMenuMod in Directory.EnumerateFiles(modDir, "*.jar")
-                     .Where(file => Path.GetFileName(file).StartsWith("juxtui", StringComparison.OrdinalIgnoreCase)))
-            File.Delete(oldMenuMod);
-        var excludedMods = LoadExcludedMods();
-        foreach (var file in downloads)
-        {
-            if (excludedMods.Contains(file.Name)) continue;
-            var modPath = Path.Combine(modDir, file.Name);
-            if (File.Exists(modPath))
-                File.SetAttributes(modPath, File.GetAttributes(modPath) & ~FileAttributes.Hidden);
-            await File.WriteAllBytesAsync(modPath, file.Bytes);
-            File.SetAttributes(modPath, File.GetAttributes(modPath) & ~FileAttributes.Hidden);
-        }
-
-        var profileFolder = Path.Combine(_gameDirectory, "versions", profileId);
-        Directory.CreateDirectory(profileFolder);
-        await File.WriteAllTextAsync(Path.Combine(profileFolder, profileId + ".json"), profileJson, Encoding.UTF8);
-        var modState = new { minecraftVersion, profileId, files = downloads.Select(file => file.Name).ToArray() };
-        await File.WriteAllTextAsync(Path.Combine(_gameDirectory, "nova-mods.json"), JsonSerializer.Serialize(modState, new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
-
-        await _launcher.InstallAsync(minecraftVersion);
-        await _launcher.InstallAsync(profileId);
-        StatusText.Text = $"Nova modları hazır · Fabric {loaderVersion} · {minecraftVersion}{(IsOfflineSkinsSupportedVersion(minecraftVersion) ? " · çevrimdışı skin desteği açık" : "")}.";
-    }
-
     private string? FindInstalledFabricProfile(string minecraftVersion)
     {
         var statePath = Path.Combine(_gameDirectory, "nova-mods.json");
@@ -1021,8 +955,6 @@ public partial class MainWindow : Window
             var excludedMods = LoadExcludedMods();
             foreach (var file in files)
                 if (!excludedMods.Contains(file) && !File.Exists(Path.Combine(mods, file))) return null;
-            if (IsNovaScreenVersion(minecraftVersion) &&
-                !files.Any(IsYaclModFile)) return null;
             if (IsOfflineSkinsSupportedVersion(minecraftVersion) &&
                 !files.Any(file => file.StartsWith("offlineskins-reloaded-", StringComparison.OrdinalIgnoreCase))) return null;
             var profileId = root.GetProperty("profileId").GetString();
@@ -1032,31 +964,17 @@ public partial class MainWindow : Window
 
     }
 
-    private void CleanupOrphanedManagedMods(string minecraftVersion)
+    private void RetireLegacyHud()
     {
-        var statePath = Path.Combine(_gameDirectory, "nova-mods.json");
-        var modsDirectory = Path.Combine(_gameDirectory, "mods");
-        try
+        // Move the previously bundled HUD out of Fabric's mods folder.
+        var mods = Path.Combine(_gameDirectory, "mods");
+        if (!Directory.Exists(mods)) return;
+        foreach (var file in Directory.EnumerateFiles(mods, "nova-gameplay-*.jar"))
         {
-            if (!Directory.Exists(modsDirectory)) return;
-            foreach (var oldHud in Directory.EnumerateFiles(modsDirectory, "nova-gameplay-*.jar"))
-                File.Delete(oldHud);
-            if (!File.Exists(statePath)) return;
-            using var state = JsonDocument.Parse(File.ReadAllText(statePath));
-            var root = state.RootElement;
-            if (!string.Equals(root.GetProperty("minecraftVersion").GetString(), minecraftVersion, StringComparison.OrdinalIgnoreCase) ||
-                !root.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Array) return;
-            var installedNames = files.EnumerateArray().Select(file => file.GetString()).Where(name => name is not null)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var managedPrefixes = new[] { "fabric-api-", "keycps-", "collective-", "simplemenu-", "simple-menu-", "chat_heads-", "chat-heads-", "nova-gameplay-", "offlineskins-", "offline-skins-", "offlineskins-reloaded-", "yet_another_config_lib_v3-", "yacl-", "placeholder-api-", "modmenu-" };
-            foreach (var path in Directory.EnumerateFiles(modsDirectory, "*.jar"))
-            {
-                var name = Path.GetFileName(path);
-                if (!installedNames.Contains(name) && managedPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
-                    File.Delete(path);
-            }
+            var backup = Path.Combine(_gameDirectory, "nova-disabled");
+            Directory.CreateDirectory(backup);
+            File.Move(file, Path.Combine(backup, Guid.NewGuid().ToString("N") + "-" + Path.GetFileName(file)));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException) { }
     }
 
     private static bool IsOfflineSkinsSupportedVersion(string version) =>
@@ -1064,10 +982,6 @@ public partial class MainWindow : Window
         version.StartsWith("26.1", StringComparison.OrdinalIgnoreCase) ||
         (version.StartsWith("1.21.", StringComparison.OrdinalIgnoreCase) &&
          int.TryParse(version.AsSpan("1.21.".Length), out var minor) && minor is >= 6 and <= 11);
-
-    private static bool IsYaclModFile(string fileName) =>
-        fileName.StartsWith("yet_another_config_lib_v3-", StringComparison.OrdinalIgnoreCase) ||
-        fileName.StartsWith("yacl-", StringComparison.OrdinalIgnoreCase);
 
     private static async Task<(string Name, byte[] Bytes)> DownloadModrinthFileAsync(string project, string minecraftVersion)
     {

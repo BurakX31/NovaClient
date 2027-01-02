@@ -4,7 +4,7 @@ using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 
-namespace NovaClient;
+namespace NovaLauncher;
 
 internal sealed class DiscordPresence : IAsyncDisposable
 {
@@ -35,7 +35,7 @@ internal sealed class DiscordPresence : IAsyncDisposable
                 assets = new
                 {
                     large_image = "nova-discord",
-                    large_text = "Nova Client"
+                    large_text = "Nova Launcher"
                 },
                 timestamps = new { start = _activityStartTime }
             };

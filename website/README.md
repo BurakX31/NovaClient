@@ -1,25 +1,19 @@
-# Nova Client sitesi
+# Nova Launcher sitesi
 
-Site statik HTML, CSS ve JavaScript kullanır. Ayrı bir sunucu veya paket kurulumu gerekmez.
+`index.html` dosyasını açarak siteyi ön izleyebilirsin. HTML, CSS, JavaScript
+ve `assets` dosyaları birlikte tutulmalıdır.
 
-## Ön izleme
-
-`website/index.html` dosyasını tarayıcıda aç. İndirme düğmeleri GitHub Releases üzerindeki en son `NovaClient.exe` dosyasına gider. Sürüm etiketi internet bağlantısı varsa GitHub API üzerinden güncellenir.
-
-## GitHub Pages ile yayınlama
+## GitHub Pages
 
 1. Projeyi GitHub deposuna gönder.
-2. Depoda **Settings → Pages → Build and deployment → Source** altında **GitHub Actions** seç.
-3. **Actions → Nova Website → Run workflow** ile yayını başlat.
-4. İşlem tamamlanınca Actions çalışmasının adresini veya **Settings → Pages** bölümündeki bağlantıyı aç.
+2. Settings → Pages → Build and deployment bölümünde GitHub Actions seç.
+3. Actions → Nova Website → Run workflow ile yayınla.
+4. Yayın adresini Settings → Pages bölümünden aç.
 
-Site yalnızca elle başlatılan iş akışıyla yayınlanır. Site değişikliklerinden sonra aynı iş akışını yeniden çalıştır.
+Site değişiklikleri main dalına gönderildiğinde iş akışı otomatik çalışır.
+İndirme düğmeleri en son
+GitHub sürümünü kullanır. `NovaLauncher.exe` mevcutsa bağlantı doğrudan
+dosyaya, aksi halde sürüm sayfasına gider.
 
-## Dosyalar
-
-- `index.html`, `style.css`, `site.js` siteyi oluşturur.
-- `assets/mark.svg` Nova işaretidir.
-- `assets/nova-world.svg` özgün blok dünyası çizimidir.
-- `build-scene.mjs` çizimi yeniden üretir. Node.js ile `node website/build-scene.mjs` komutunu çalıştır.
-
-İndirme adresi `BurakX31/NovaClient` deposuna bağlıdır. Depo değişirse HTML ve JavaScript içindeki GitHub adreslerini güncelle.
+GitHub depo adresi değişirse `index.html` ve `site.js` içindeki adresleri
+güncelle. `build-scene.mjs` özgün dünya çizimini Node.js ile yeniden üretir.

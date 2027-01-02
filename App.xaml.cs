@@ -3,7 +3,7 @@ using System.IO;
 using System.Net;
 using System.Windows;
 
-namespace NovaClient;
+namespace NovaLauncher;
 
 public partial class App : Application
 {
@@ -17,7 +17,7 @@ public partial class App : Application
         if (e.Args.Length > 0 && string.Equals(e.Args[0], "--apply-update", StringComparison.Ordinal))
         {
             try { UpdateService.ApplyAndRestart(e.Args); }
-            catch (Exception ex) { MessageBox.Show("Nova güncellemesi uygulanamadı: " + ex.GetBaseException().Message, "Nova Client", MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex) { MessageBox.Show("Nova güncellemesi uygulanamadı: " + ex.GetBaseException().Message, "Nova Launcher", MessageBoxButton.OK, MessageBoxImage.Error); }
             Shutdown();
             return;
         }

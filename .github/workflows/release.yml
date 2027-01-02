@@ -1,21 +1,19 @@
-name: Nova Client Release
+name: Nova Launcher Release
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - '**/*.cs'
       - '**/*.xaml'
-      - 'NovaClient.csproj'
+      - 'NovaLauncher.csproj'
       - 'Assets/**'
       - '.github/workflows/release.yml'
-    tags:
-      - 'v*'
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
-        description: Release version without the v prefix, for example 0.1.2
+        description: 'Sürüm numarası (örnek 0.3.1)'
         required: true
         type: string
 
@@ -26,10 +24,8 @@ jobs:
   release:
     runs-on: windows-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Resolve release version
+      - uses: actions/checkout@v4
+      - name: Resolve version
         id: resolve
         env:
           INPUT_VERSION: ${{ inputs.version }}
@@ -41,29 +37,23 @@ jobs:
           } elseif ($env:REF_NAME -match '^[vV]?\d+\.\d+\.\d+(\.\d+)?$') {
             $version = $env:REF_NAME.TrimStart('v', 'V')
           } else {
-            [xml]$project = Get-Content NovaClient.csproj
+            [xml]$project = Get-Content NovaLauncher.csproj
             $version = $project.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1 -ExpandProperty Version
           }
-          if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw "Invalid release version: $version" }
+          if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw 'Geçersiz sürüm numarası' }
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-
       - name: Publish Windows launcher
         shell: pwsh
-        run: >-
-          dotnet publish NovaClient.csproj
-          --configuration Release
-          --runtime win-x64
-          --self-contained true
-          -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:Version=${{ steps.resolve.outputs.version }}
-          --output publish
-
+        env:
+          RELEASE_VERSION: ${{ steps.resolve.outputs.version }}
+        run: |
+          dotnet publish NovaLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:Version=$env:RELEASE_VERSION" -o publish
+          if ($LASTEXITCODE -ne 0) { throw 'Derleme başarısız' }
+          # Older Nova Client installations look for this asset name.
+          Copy-Item publish/NovaLauncher.exe publish/NovaClient.exe
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,8 +61,6 @@ jobs:
         shell: pwsh
         run: |
           gh release view "v$env:RELEASE_VERSION" 2>$null
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host "Release v$env:RELEASE_VERSION already exists."
-            exit 0
-          }
-          gh release create "v$env:RELEASE_VERSION" "publish/NovaClient.exe#Nova Client for Windows" --title "Nova Client $env:RELEASE_VERSION" --notes "Nova Client automatic update release."
+          if ($LASTEXITCODE -eq 0) { Write-Host 'Bu sürüm zaten yayımlanmış.'; exit 0 }
+          gh release create "v$env:RELEASE_VERSION" publish/NovaLauncher.exe publish/NovaClient.exe --title "Nova Launcher $env:RELEASE_VERSION" --notes "Nova Launcher Windows sürümü. Eski kurulumlar için uyumluluk dosyası dahildir."
+          if ($LASTEXITCODE -ne 0) { throw 'Yayın oluşturulamadı' }

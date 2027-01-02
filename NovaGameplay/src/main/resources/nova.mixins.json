@@ -1,8 +1,0 @@
-{
-  "required": true,
-  "package": "dev.nova.client.mixin",
-  "refmap": "client-nova.refmap.json",
-  "compatibilityLevel": "JAVA_21",
-  "client": ["NovaChatHudMixin"],
-  "injectors": { "defaultRequire": 1 }
-}

@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace NovaClient;
+namespace NovaLauncher;
 
 internal static class UpdateService
 {
@@ -14,7 +14,7 @@ internal static class UpdateService
     private static HttpClient CreateClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("NovaClient-Updater/1.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("NovaLauncher-Updater/1.0");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     }
@@ -23,7 +23,7 @@ internal static class UpdateService
     {
         if (string.IsNullOrWhiteSpace(owner) || owner == "OWNER_PLACEHOLDER") return false;
         var processPath = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(processPath) || !Path.GetFileName(processPath).Equals("NovaClient.exe", StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.IsNullOrWhiteSpace(processPath) || !IsLauncherFile(processPath)) return false;
 
         try
         {
@@ -38,18 +38,20 @@ internal static class UpdateService
             if (latest <= current) return false;
 
             if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) return false;
-            var asset = assets.EnumerateArray().FirstOrDefault(a => string.Equals(a.GetProperty("name").GetString(), "NovaClient.exe", StringComparison.OrdinalIgnoreCase));
+            var asset = assets.EnumerateArray().FirstOrDefault(a => string.Equals(a.GetProperty("name").GetString(), "NovaLauncher.exe", StringComparison.OrdinalIgnoreCase));
+            if (asset.ValueKind != JsonValueKind.Object)
+                asset = assets.EnumerateArray().FirstOrDefault(a => string.Equals(a.GetProperty("name").GetString(), "NovaClient.exe", StringComparison.OrdinalIgnoreCase));
             if (asset.ValueKind != JsonValueKind.Object) return false;
             var url = asset.GetProperty("browser_download_url").GetString();
             var digest = asset.TryGetProperty("digest", out var digestValue) ? digestValue.GetString() : null;
             if (string.IsNullOrWhiteSpace(url)) return false;
 
-            progress($"Nova Client {latest} güncellemesi indiriliyor…", null);
+            progress($"Nova Launcher {latest} güncellemesi indiriliyor…", null);
             using var download = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
             download.EnsureSuccessStatusCode();
-            var updateDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovaClient", "updates");
+            var updateDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovaLauncher", "updates");
             Directory.CreateDirectory(updateDirectory);
-            var candidate = Path.Combine(updateDirectory, $"NovaClient-{latest}.exe");
+            var candidate = Path.Combine(updateDirectory, $"NovaLauncher-{latest}.exe");
             var totalBytes = download.Content.Headers.ContentLength;
             long receivedBytes = 0;
             var buffer = new byte[81920];
@@ -62,7 +64,7 @@ internal static class UpdateService
                     await output.WriteAsync(buffer.AsMemory(0, read));
                     receivedBytes += read;
                     var percent = totalBytes is > 0 ? (int)Math.Clamp(receivedBytes * 100L / totalBytes.Value, 0, 100) : (int?)null;
-                    progress(percent is int value ? $"Nova Client {latest} güncellemesi indiriliyor…" : "Nova Client güncellemesi indiriliyor…", percent);
+                    progress(percent is int value ? $"Nova Launcher {latest} güncellemesi indiriliyor…" : "Nova Launcher güncellemesi indiriliyor…", percent);
                 }
             }
 
@@ -99,7 +101,7 @@ internal static class UpdateService
         if (args.Length < 3 || !int.TryParse(args[1], out var parentId)) throw new ArgumentException("Güncelleme başlatma bilgisi eksik.");
         var target = Path.GetFullPath(args[2]);
         var self = Environment.ProcessPath ?? throw new InvalidOperationException("Güncelleme dosyasının yolu bulunamadı.");
-        if (!Path.GetFileName(target).Equals("NovaClient.exe", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Hedef uygulama yolu geçersiz.");
+        if (!IsLauncherFile(target)) throw new InvalidOperationException("Hedef uygulama yolu geçersiz.");
 
         try { Process.GetProcessById(parentId).WaitForExit(30000); }
         catch (ArgumentException) { }
@@ -112,6 +114,10 @@ internal static class UpdateService
         try { if (File.Exists(backup)) File.Delete(backup); } catch (IOException) { }
         Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
     }
+
+    private static bool IsLauncherFile(string path) =>
+        Path.GetFileName(path).Equals("NovaLauncher.exe", StringComparison.OrdinalIgnoreCase) ||
+        Path.GetFileName(path).Equals("NovaClient.exe", StringComparison.OrdinalIgnoreCase);
 
     private static bool TryParseVersion(string? tag, out Version version)
     {

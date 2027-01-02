@@ -8,5 +8,12 @@ if (label && location.protocol !== 'file:') {
     return response.json();
   }).then(release => {
     if (typeof release.tag_name === 'string') label.textContent = 'Sürüm ' + release.tag_name.replace(/^v/i, '');
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const launcher = assets.find(asset => asset.name === 'NovaLauncher.exe');
+    if (launcher && launcher.browser_download_url) {
+      document.querySelectorAll('[data-download]').forEach(link => {
+        link.href = launcher.browser_download_url;
+      });
+    }
   }).catch(() => {});
 }

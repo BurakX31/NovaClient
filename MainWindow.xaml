@@ -1,8 +1,9 @@
-<Window x:Class="NovaClient.MainWindow"
+<Window x:Class="NovaLauncher.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:NovaLauncher"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="Nova Client" Icon="Assets/nova.ico" WindowStyle="None" ResizeMode="CanResize"
+        Title="Nova Launcher" Icon="Assets/nova.ico" WindowStyle="None" ResizeMode="CanResize"
         Width="1280" Height="820" MinWidth="960" MinHeight="700"
         WindowStartupLocation="CenterScreen" StateChanged="MainWindow_StateChanged"
         Background="{DynamicResource Tone080B12}" Foreground="{DynamicResource ToneF2F6F4}" FontFamily="Segoe UI Variable Display">
@@ -52,7 +53,7 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
                 <Viewbox Width="22" Height="22" Margin="0,0,10,0"><Canvas Width="100" Height="100"><Path Data="M50,5 L91,28 L91,72 L50,95 L9,72 L9,28 Z" Fill="{DynamicResource Tone14231D}" Stroke="{DynamicResource ToneAAF0CB}" StrokeThickness="3" /><Path Data="M37,67 L48,32 L56,32 L45,67 Z M54,65 L62,40 L69,40 L61,65 Z" Fill="{DynamicResource AccentBrush}" /></Canvas></Viewbox>
                 <TextBlock Text="NOVA" FontSize="11" FontWeight="ExtraBold" Foreground="{DynamicResource ToneF3F8F5}" VerticalAlignment="Center" />
-                <TextBlock Text="  CLIENT" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Tone9DDBC0}" VerticalAlignment="Center" />
+                <TextBlock Text="  LAUNCHER" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Tone9DDBC0}" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="MinimizeWindowButton" Style="{StaticResource WindowControlButtonStyle}" Content="—" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="MinimizeWindowButton_Click" />
@@ -71,7 +72,7 @@
                     <Border Background="{DynamicResource Tone111A18}" BorderBrush="{DynamicResource Tone21342D}" BorderThickness="1" CornerRadius="11" Padding="13" Margin="0,0,0,30">
                         <StackPanel Orientation="Horizontal">
                             <Viewbox Width="37" Height="37" Margin="0,0,11,0"><Canvas Width="100" Height="100"><Path Data="M50,5 L91,28 L91,72 L50,95 L9,72 L9,28 Z" Fill="{DynamicResource Tone14231D}" Stroke="{DynamicResource ToneAAF0CB}" StrokeThickness="3" /><Path Data="M37,67 L48,32 L56,32 L45,67 Z M54,65 L62,40 L69,40 L61,65 Z" Fill="{DynamicResource AccentBrush}" /></Canvas></Viewbox>
-                            <StackPanel VerticalAlignment="Center"><TextBlock Text="NOVA" FontSize="15" FontWeight="ExtraBold" /><TextBlock Text="MINECRAFT CLIENT" FontSize="8" Foreground="{DynamicResource Tone8AA99A}" Margin="0,2,0,0" /></StackPanel>
+                            <StackPanel VerticalAlignment="Center"><TextBlock Text="NOVA" FontSize="15" FontWeight="ExtraBold" /><TextBlock Text="MINECRAFT LAUNCHER" FontSize="8" Foreground="{DynamicResource Tone8AA99A}" Margin="0,2,0,0" /></StackPanel>
                         </StackPanel>
                     </Border>
                     <TextBlock Text="KÜTÜPHANE" Style="{StaticResource LabelStyle}" Margin="9,0,0,10" />
@@ -127,35 +128,33 @@
                 <ScrollViewer x:Name="HomePage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,6,0,12">
                         <!-- Hero -->
-                        <Border CornerRadius="24" Background="{DynamicResource HeroBackgroundBrush}" BorderBrush="{DynamicResource Tone344458}" BorderThickness="1" Padding="36,32" Margin="0,0,0,28">
-                            <Grid MinHeight="330"><Grid.ColumnDefinitions><ColumnDefinition Width="1.15*" /><ColumnDefinition Width=".85*" /></Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <Border Background="{DynamicResource Tone263842}" BorderBrush="{DynamicResource Tone3A5A5E}" BorderThickness="1" CornerRadius="20" Padding="10,6" HorizontalAlignment="Left"><StackPanel Orientation="Horizontal"><Ellipse Width="6" Height="6" Fill="{DynamicResource ToneA9F0C9}" Margin="0,0,7,0" /><TextBlock Text="NOVA GAME CENTER" Foreground="{DynamicResource ToneC6F6DD}" FontFamily="Consolas" FontSize="9" /></StackPanel></Border>
-                                    <TextBlock Text="Minecraft&#xA;Oyun Merkezi" FontSize="48" FontWeight="Bold" LineHeight="53" Margin="0,20,0,10" />
-                                    <TextBlock Text="Sürümünü seç, profilini hazırla ve dünyana tek dokunuşla dön." Foreground="{DynamicResource ToneB0BBC9}" FontSize="13" TextWrapping="Wrap" MaxWidth="410" LineHeight="20" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,23,0,0" VerticalAlignment="Center">
-                                        <Button x:Name="LaunchButton" Style="{StaticResource BlackLaunchButtonStyle}" Foreground="{DynamicResource Tone07120D}" Background="{DynamicResource AccentBrush}" BorderBrush="{DynamicResource AccentBrush}" Content="▶   OYUNA GİR" Width="184" Height="48" Click="LaunchButton_Click" />
+                        <Border CornerRadius="22" Background="{DynamicResource HeroBackgroundBrush}" BorderBrush="{DynamicResource Tone344458}" BorderThickness="1" Padding="32,24" Margin="0,0,0,28">
+                            <Grid MinHeight="328">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="1.12*" /><ColumnDefinition Width=".88*" /></Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,4,12,4">
+                                    <Border Background="{DynamicResource Tone263842}" BorderBrush="{DynamicResource Tone3A5A5E}" BorderThickness="1" CornerRadius="20" Padding="10,6" HorizontalAlignment="Left">
+                                        <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center" /><TextBlock Text="MINECRAFT JAVA EDITION" Foreground="{DynamicResource AccentBrush}" FontFamily="Consolas" FontSize="10" /></StackPanel>
+                                    </Border>
+                                    <TextBlock Text="Oyuna dön." FontSize="48" FontWeight="SemiBold" Margin="0,15,0,4" />
+                                    <TextBlock Text="Sürümünü seç ve Minecraft dünyanı başlat." Foreground="{DynamicResource ToneB0BBC9}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,18" />
+                                    <TextBlock Text="OYUN SÜRÜMÜ" Style="{StaticResource LabelStyle}" />
+                                    <Border Background="#080B12" BorderBrush="{DynamicResource Tone344458}" BorderThickness="1" CornerRadius="9" Padding="3,0" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                        <ComboBox x:Name="VersionBox" Width="205" Height="40" IsEditable="False" SelectionChanged="VersionBox_SelectionChanged" />
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                        <Button x:Name="LaunchButton" Style="{StaticResource BlackLaunchButtonStyle}" Foreground="{DynamicResource Tone07120D}" Background="{DynamicResource AccentBrush}" BorderBrush="{DynamicResource AccentBrush}" Content="▶   OYUNA GİR" Width="184" Height="46" Click="LaunchButton_Click" />
                                         <Button x:Name="CancelButton" Content="İPTAL" Width="72" Height="40" Margin="8,0,0,0" Padding="8,6" Visibility="Collapsed" Click="CancelButton_Click" />
-                                        <StackPanel Margin="15,0,0,0" VerticalAlignment="Center"><TextBlock Text="OYUN SÜRÜMÜ" Style="{StaticResource LabelStyle}" /><ComboBox x:Name="VersionBox" Width="152" Height="38" Margin="0,5,0,0" IsEditable="False" SelectionChanged="VersionBox_SelectionChanged" /></StackPanel>
                                     </StackPanel>
                                 </StackPanel>
-                                <Grid Grid.Column="1" Height="320" Margin="0,0,4,0" ClipToBounds="True">
-                                    <Ellipse Width="285" Height="285" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1" Opacity=".13" />
-                                    <Viewbox IsHitTestVisible="False" Stretch="Uniform" Opacity=".8">
-                                        <Canvas x:Name="HeroStars" Width="340" Height="285">
-                                            <Canvas.Triggers><EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From=".45" To="1" Duration="0:0:2.8" AutoReverse="True" RepeatBehavior="Forever" /></Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-                                            <Path Fill="{DynamicResource AccentBrush}" Data="M22,27 L24,33 30,35 24,37 22,43 20,37 14,35 20,33 Z M288,22 L290,28 296,30 290,32 288,38 286,32 280,30 286,28 Z M313,91 L315,96 320,98 315,100 313,105 311,100 306,98 311,96 Z M69,81 L71,85 75,87 71,89 69,93 67,89 63,87 67,85 Z" />
-                                            <Path Fill="{DynamicResource ToneA5B8D8}" Opacity=".7" Data="M48,15 h2 v2 h-2 Z M101,36 h3 v3 h-3 Z M244,15 h2 v2 h-2 Z M323,53 h2 v2 h-2 Z M13,112 h2 v2 h-2 Z M260,76 h2 v2 h-2 Z M42,139 h3 v3 h-3 Z M298,134 h2 v2 h-2 Z" />
-                                        </Canvas>
-                                    </Viewbox>
-                                    <Ellipse Width="310" Height="240" Fill="{DynamicResource Tone35535A}" Opacity=".24" /><Ellipse Width="235" Height="235" Fill="{DynamicResource ToneA9F0C9}" Opacity=".07" /><Ellipse Width="222" Height="125" Stroke="{DynamicResource ToneA9F0C9}" StrokeThickness="1" Opacity=".34"><Ellipse.RenderTransform><RotateTransform Angle="-28" /></Ellipse.RenderTransform></Ellipse><Ellipse Width="208" Height="148" Stroke="{DynamicResource Tone91A8FF}" StrokeThickness="1" Opacity=".26"><Ellipse.RenderTransform><RotateTransform Angle="28" /></Ellipse.RenderTransform></Ellipse>
-                                    <Path Data="M0,214 L88,145 L157,193 L228,128 L340,207 L340,285 L0,285 Z" Fill="{DynamicResource Tone182A31}" Opacity=".78" /><Path Data="M30,285 L104,190 L171,236 L239,173 L330,260 L330,285 Z" Fill="{DynamicResource Tone24383B}" Opacity=".82" /><Path Data="M30,285 L104,190 L125,204 L104,211 L83,237 L66,245 Z" Fill="{DynamicResource ToneA9F0C9}" Opacity=".2" /><Path Data="M170,285 L239,173 L258,191 L240,198 L223,223 Z" Fill="{DynamicResource ToneBDD5FF}" Opacity=".15" />
-                                    <Viewbox IsHitTestVisible="False" Stretch="Uniform" Opacity=".35"><Canvas Width="340" Height="285"><Path Stroke="{DynamicResource AccentBrush}" StrokeThickness=".8" Data="M0,252 L88,207 157,242 228,190 340,252 M0,268 L88,229 157,263 228,214 340,269 M27,285 L88,251 157,280 M188,285 L228,239 312,285 M88,207 L88,251 M157,242 L157,280 M228,190 L228,239 M42,229 L42,260 M274,216 L274,263" /></Canvas></Viewbox>
-                                    <Viewbox Width="104" Height="104" Margin="0,0,0,45"><Canvas Width="100" Height="100"><Path Data="M50,5 L91,28 L91,72 L50,95 L9,72 L9,28 Z" Fill="{DynamicResource Tone14211B}" Stroke="{DynamicResource ToneB8F4D1}" StrokeThickness="2.4" /><Path Data="M18,33 L50,15 L82,33 L82,67 L50,85 L18,67 Z" Fill="Transparent" Stroke="{DynamicResource Tone66977D}" StrokeThickness="1.5" /><Path Data="M31,70 L45,28 L55,28 L42,70 Z M53,68 L63,37 L71,37 L61,68 Z" Fill="{DynamicResource AccentBrush}" /></Canvas></Viewbox>
-                                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="{DynamicResource Tone101923}" BorderBrush="{DynamicResource Tone354451}" BorderThickness="1" CornerRadius="6" Padding="9,6"><TextBlock Text="JAVA EDITION  /  NOVA" Foreground="{DynamicResource AccentBrush}" FontSize="8" FontFamily="Consolas" /></Border>
+                                <Grid Grid.Column="1" ClipToBounds="True">
+                                    <local:LauncherWorldArt IsHitTestVisible="False" Margin="0,0,0,14" />
+                                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="{DynamicResource Tone101923}" BorderBrush="{DynamicResource Tone354451}" BorderThickness="1" CornerRadius="6" Padding="9,6">
+                                        <TextBlock Text="NOVA WORLD  /  01" Foreground="{DynamicResource AccentBrush}" FontSize="9" FontFamily="Consolas" />
+                                    </Border>
                                 </Grid>
                             </Grid>
                         </Border>
+
 
                         <!-- Quick actions -->
                         <Grid Margin="0,0,0,20"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -235,14 +234,14 @@
                 </ScrollViewer>
             </Grid>
 
-            <Grid Grid.Row="2" Margin="0,8,0,0"><TextBlock Text="NOVA CLIENT  ·  0.2.2" Foreground="{DynamicResource Tone64716B}" FontFamily="Consolas" FontSize="8" VerticalAlignment="Center" /><TextBlock Text="JAVA EDITION  ·  MINECRAFT" Foreground="{DynamicResource Tone64716B}" FontFamily="Consolas" FontSize="8" HorizontalAlignment="Right" VerticalAlignment="Center" /></Grid>
+            <Grid Grid.Row="2" Margin="0,8,0,0"><TextBlock Text="NOVA LAUNCHER  ·  JAVA EDITION" Foreground="{DynamicResource Tone64716B}" FontFamily="Consolas" FontSize="8" VerticalAlignment="Center" /><TextBlock Text="MINECRAFT  /  WINDOWS" Foreground="{DynamicResource Tone64716B}" FontFamily="Consolas" FontSize="8" HorizontalAlignment="Right" VerticalAlignment="Center" /></Grid>
         </Grid>
 
         <Grid x:Name="UpdateOverlay" Grid.RowSpan="2" Grid.ColumnSpan="2" Background="#D9080B0E" Visibility="Collapsed" Panel.ZIndex="20">
             <Border Width="430" Padding="30" Background="{DynamicResource Tone11191D}" BorderBrush="{DynamicResource Tone365044}" BorderThickness="1" CornerRadius="16" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>
-                    <TextBlock Text="NOVA CLIENT  /  GÜNCELLEME" Foreground="{DynamicResource ToneA9EBC7}" FontFamily="Consolas" FontSize="10" />
-                    <TextBlock Text="Nova Client güncelleniyor" Foreground="{DynamicResource ToneF2F6F4}" FontSize="23" FontWeight="SemiBold" Margin="0,13,0,5" />
+                    <TextBlock Text="NOVA LAUNCHER  /  GÜNCELLEME" Foreground="{DynamicResource ToneA9EBC7}" FontFamily="Consolas" FontSize="10" />
+                    <TextBlock Text="Nova Launcher güncelleniyor" Foreground="{DynamicResource ToneF2F6F4}" FontSize="23" FontWeight="SemiBold" Margin="0,13,0,5" />
                     <TextBlock x:Name="UpdateStatusText" Text="Yeni sürüm indiriliyor…" Foreground="{DynamicResource ToneA1AEA8}" FontSize="12" TextWrapping="Wrap" />
                     <ProgressBar x:Name="UpdateProgressBar" Height="8" Margin="0,21,0,8" Minimum="0" Maximum="100" Value="0" Background="{DynamicResource Tone263039}" Foreground="{DynamicResource ToneA9EBC7}" BorderThickness="0" />
                     <TextBlock x:Name="UpdatePercentText" Text="Hazırlanıyor…" Foreground="{DynamicResource ToneA9EBC7}" FontSize="11" HorizontalAlignment="Right" />

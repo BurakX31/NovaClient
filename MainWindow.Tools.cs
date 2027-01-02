@@ -6,7 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace NovaClient;
+namespace NovaLauncher;
 
 public partial class MainWindow
 {

@@ -1,37 +1,48 @@
-# Nova Client
+# Nova Launcher
 
-Windows için Minecraft: Java Edition launcher'ı.
+Minecraft Java Edition için bağımsız Windows başlatıcısı.
 
 ## Çalıştırma
 
-Windows'ta .NET 8 SDK kurulu olmalı. `NovaClient.csproj` dosyasını Visual Studio ile açıp çalıştırabilir veya proje klasöründe `dotnet run` kullanabilirsin. İlk derleme NuGet paketlerini indirir; ilk oyun başlatma da Minecraft sürümüne ait dosyaları Mojang sunucularından indirir.
+Windows x64 ve geliştirme için .NET 8 SDK gerekir. Proje klasöründe
+`dotnet run --project NovaLauncher.csproj` komutunu çalıştır.
+Tek dosyalık Windows paketi için
+`dotnet publish NovaLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish`
+komutunu kullan.
+
+İlk oyun kurulumunda Minecraft dosyaları internetten indirilir. Microsoft
+girişi için Windows WebView2 Runtime gerekebilir.
 
 ## Özellikler
 
-- Resmî Minecraft Java sürümlerini Mojang sürüm listesinden yükler.
-- Microsoft hesabı girişini Minecraft/Xbox oturum akışıyla yapar ve hesaba ait oturum bilgisini CmlLib'in hesap yöneticisinde saklar.
-- İndirilen sürüme gerekli Java runtime, oyun kütüphaneleri ve varlıkları kurup oyunu başlatır.
-- RAM miktarını seçtirir ve indirme ilerlemesini gösterir.
-- Microsoft girişi olmadan çevrimdışı/tek oyunculu başlatmayı destekler.
-- Birden fazla yerel çevrimdışı oyuncu profili ekleyip seçebilir. Bu profiller Microsoft hesabı değildir; yalnızca çevrimdışı oyun ve çevrimdışı moda izin veren sunucular içindir.
-- Sol menüden sürüm seçimini, mod merkezini, görünüm ayarlarını ve Nova araçlarını açar.
-- İsteğe bağlı Fabric modlarını ve çevrimdışı görünüm desteği için gereken bileşenleri kurar.
-- Mod dosyalarını Modrinth üzerinden indirir ve SHA-512 ile doğrular.
-- Yerel Profil Ekle penceresi, çevrimdışı profilleri cihazda saklar. Microsoft hesabı ile giriş ayrı düğmeden yapılır.
-- Başlangıçta NovaClient GitHub Releases deposunda daha yeni sürüm olup olmadığını kontrol eder; yayınlanan tek dosyalık Windows paketi indirilir, SHA-256 ile doğrulanır ve uygulama yeniden açılarak güncellenir.
+- Minecraft sürümü, RAM ve oyun profili seçimi
+- Microsoft hesabı ve yerel çevrimdışı profiller
+- Modrinth üzerinden uyumlu Fabric modlarını bulma ve yönetme
+- Skin ve pelerin dosyalarını yönetme
+- Temalar, oyun araçları ve GitHub üzerinden uygulama güncellemeleri
+- `website` klasöründe statik tanıtım sitesi
 
-**Oyunu Başlat** düğmesine basman yeterli; ilk açılışta gerekli dosyalar indirilir.
+NovaGameplay ve ona ait HUD düzenleyicisi kaldırıldı. Eski kurulumun
+mod klasöründeki NovaGameplay dosyaları oyun başlatılırken silinmeden
+`game/nova-disabled` klasörüne taşınır. Diğer modlara dokunulmaz.
+Eski NovaClient uygulama verileri mevcutsa korunur.
 
-## Nova araçları
+Başlatıcı artık Nova HUD veya menü modlarını kendiliğinden kurmaz.
+Çevrimdışı skin ve pelerinin oyunda görünmesi için seçilen sürümle uyumlu
+OfflineSkins Reloaded ve gerekli Fabric bağımlılıklarını Modlar bölümünden
+kurmak gerekir. Görünürlük kullanılan mod ve sunucuya bağlıdır.
 
-Sol menüdeki Nova araçları seçili sürümün kurulum durumunu gösterir, oyun dosyalarının kurulumunu tamamlar, modları ZIP olarak yedekler ve son oyun kaydını açar. RAM profilleri seçilebilir ve bellek ayarı sonraki açılış için saklanır.
+## Yayınlama
 
-## Tanıtım sitesi
+Proje sürümünü `NovaLauncher.csproj` içinde artır ve kaynakları depoya gönder.
+`Nova Launcher Release` iş akışı Windows paketini oluşturur ve yeni sürümü
+GitHub Releases bölümünde yayımlar. Elle çalıştırmak için Actions bölümünde
+aynı iş akışını seçip sürüm numarasını gir. Eski kurulumların geçişi için
+yayına aynı içeriğin `NovaClient.exe` adlı uyumluluk kopyası da eklenir.
 
-Statik site `website/` klasöründedir. GitHub Pages yayın adımları için [site rehberine](website/README.md) bak.
+Güncelleyici ve site şu anda `BurakX31/NovaClient` deposunu kullanır.
+Depoyu yeniden adlandırırsan `App.xaml.cs` içindeki depo ayarını ve
+`website` içindeki GitHub adreslerini de güncelle.
+Siteyi yayınlamak için `website/README.md` dosyasına bak.
 
-## Yeni sürüm yayınlama
-
-Kaynak GitHub'a yüklendikten sonra yeni sürüm için proje sürümünü artırıp `v0.2.2` gibi bir Git etiketi gönder. `v*` etiketleri Windows için tek dosyalık `NovaClient.exe` oluşturup GitHub Release olarak yayımlar. İstersen **Actions → Nova Client Release → Run workflow** üzerinden de elle yayın başlatabilirsin. Uygulamadaki `GitHubOwner` değeri herkese açık deponun sahibinin kullanıcı adı olmalıdır. Arkadaşındaki uygulama açılışta bu sürümü kontrol eder, SHA-256 doğrulamasından sonra indirir, uygular ve yeniden açılır.
-
-İlk Microsoft girişi için Windows WebView2 Runtime gereklidir. Nova Client, Mojang/Microsoft'a bağlı olmayan bağımsız bir topluluk launcher'ıdır.
+Nova Launcher, Mojang veya Microsoft ile bağlantılı değildir.
